@@ -1,10 +1,10 @@
 import { ERROR_CODE } from "../constants/error.constants.js";
 import { HTTP_STATUS } from "../constants/http-status.constants.js";
 
-export const notFoundMiddleware = (request, response) => {
-  response.status(HTTP_STATUS.NOT_FOUND).json({
+export const notFoundMiddleware = (req, res) => {
+  res.status(HTTP_STATUS.NOT_FOUND).json({
     success: false,
-    message: `Route ${request.method} ${request.originalUrl} was not found`,
+    message: `Route ${req.method} ${req.originalUrl} was not found`,
     code: ERROR_CODE.ROUTE_NOT_FOUND,
   });
 };

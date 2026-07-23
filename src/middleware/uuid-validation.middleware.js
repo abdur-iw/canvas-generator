@@ -5,10 +5,10 @@ import { isValid } from "../utils/uuid.util.js";
 
 export const validateUuidParams =
   (...parameterNames) =>
-  (request, response, next) => {
+  (req, res, next) => {
     try {
       const invalidParameter = parameterNames.find(
-        (parameterName) => !isValid(request.params[parameterName]),
+        (parameterName) => !isValid(req.params[parameterName]),
       );
 
       if (invalidParameter) {

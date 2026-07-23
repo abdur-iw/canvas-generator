@@ -2,9 +2,10 @@ import { portkeyConfig } from "../../config/portkey.config.js";
 import { ERROR_CODE } from "../../constants/error.constants.js";
 import { HTTP_STATUS } from "../../constants/http-status.constants.js";
 import { AppError } from "../../utils/app-error.util.js";
-
-const PORTKEY_API_URL = "https://api.portkey.ai/v1";
-const PORTKEY_TIMEOUT_MILLISECONDS = 30000;
+import {
+  PORTKEY_API_URL,
+  PORTKEY_TIMEOUT_MILLISECONDS,
+} from "./constants/portkey.constants.js";
 
 export class PortkeyClient {
   createPromptCompletion = async ({ promptId, variables }) => {
@@ -70,7 +71,10 @@ export class PortkeyClient {
   };
 
   toProviderError = (status) => {
-    if (status === HTTP_STATUS.UNAUTHORIZED || status === 403) {
+    if (
+      status === HTTP_STATUS.UNAUTHORIZED ||
+      status === HTTP_STATUS.FORBIDDEN
+    ) {
       return new AppError("The AI provider configuration is invalid", {
         statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR,
         code: ERROR_CODE.AI_CONFIGURATION_ERROR,

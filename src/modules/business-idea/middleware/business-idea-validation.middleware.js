@@ -11,9 +11,9 @@ const failValidation = (message) => {
   });
 };
 
-export const businessIdeaValidationMiddleware = (request, response, next) => {
+export const businessIdeaValidationMiddleware = (req, res, next) => {
   try {
-    const { canvasTypeId, businessIdea } = request.body ?? {};
+    const { canvasTypeId, businessIdea } = req.body ?? {};
 
     if (!isValid(canvasTypeId)) failValidation("canvasTypeId must be a UUID");
     if (typeof businessIdea !== "string") {
@@ -30,7 +30,7 @@ export const businessIdeaValidationMiddleware = (request, response, next) => {
       );
     }
 
-    request.validatedBody = { canvasTypeId, originalIdea };
+    req.validatedBody = { canvasTypeId, originalIdea };
     next();
   } catch (error) {
     next(error);

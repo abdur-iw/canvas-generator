@@ -6,13 +6,13 @@ export class BusinessIdeaController {
     this.businessIdeaService = new BusinessIdeaService();
   }
 
-  createBusinessIdea = async (request, response, next) => {
+  createBusinessIdea = async (req, res, next) => {
     try {
       const businessIdea = await this.businessIdeaService.createBusinessIdea({
-        userId: request.user.id,
-        ...request.validatedBody,
+        userId: req.user.id,
+        ...req.validatedBody,
       });
-      response.status(HTTP_STATUS.CREATED).json({
+      res.status(HTTP_STATUS.CREATED).json({
         success: true,
         data: businessIdea,
       });
@@ -21,14 +21,14 @@ export class BusinessIdeaController {
     }
   };
 
-  getBusinessIdeas = async (request, response, next) => {
+  listBusinessIdeas = async (req, res, next) => {
     try {
       const businessIdeas =
         await this.businessIdeaService.findBusinessIdeasByUserId({
-          userId: request.user.id,
-          query: request.query,
+          userId: req.user.id,
+          query: req.query,
         });
-      response.status(HTTP_STATUS.OK).json({
+      res.status(HTTP_STATUS.OK).json({
         success: true,
         data: businessIdeas,
       });
@@ -37,12 +37,12 @@ export class BusinessIdeaController {
     }
   };
 
-  getBusinessIdea = async (request, response, next) => {
+  getBusinessIdeaById = async (req, res, next) => {
     try {
       const businessIdea = this.businessIdeaService.getBusinessIdeaDetail(
-        request.businessIdea,
+        req.businessIdea,
       );
-      response.status(HTTP_STATUS.OK).json({
+      res.status(HTTP_STATUS.OK).json({
         success: true,
         data: businessIdea,
       });
@@ -51,14 +51,14 @@ export class BusinessIdeaController {
     }
   };
 
-  enhanceBusinessIdea = async (request, response, next) => {
+  enhanceBusinessIdea = async (req, res, next) => {
     try {
       const businessIdea = await this.businessIdeaService.enhanceBusinessIdea({
-        businessIdea: request.businessIdea,
-        userId: request.user.id,
-        correlationId: request.correlationId,
+        businessIdea: req.businessIdea,
+        userId: req.user.id,
+        correlationId: req.correlationId,
       });
-      response.status(HTTP_STATUS.OK).json({
+      res.status(HTTP_STATUS.OK).json({
         success: true,
         data: businessIdea,
       });

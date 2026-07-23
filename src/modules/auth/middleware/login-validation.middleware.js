@@ -1,10 +1,10 @@
 import { email, requiredString } from "../utils/auth-validation.util.js";
 
-export const loginValidationMiddleware = (request, response, next) => {
+export const loginValidationMiddleware = (req, res, next) => {
   try {
-    request.validatedBody = {
-      email: email(request.body?.email),
-      password: requiredString(request.body?.password, "Password"),
+    req.validatedBody = {
+      email: email(req.body?.email),
+      password: requiredString(req.body?.password, "Password"),
     };
     next();
   } catch (error) {
