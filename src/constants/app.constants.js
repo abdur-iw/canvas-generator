@@ -5,3 +5,5 @@ export const PASSWORD_POLICY = Object.freeze({
   REQUIRES_UPPERCASE: true,
   REQUIRES_NUMBER: true,
 });
+
+export const REQUEST_BODY_LIMIT = "1mb";

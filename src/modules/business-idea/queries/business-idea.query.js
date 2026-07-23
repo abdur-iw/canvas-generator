@@ -1,0 +1,62 @@
+import { BUSINESS_IDEA_LOOKUP_COLUMNS } from "../constants/business-idea.constants.js";
+
+const BUSINESS_IDEA_SELECT_FIELDS = `
+  business_ideas.id,
+  business_ideas.user_id,
+  business_ideas.canvas_id,
+  canvas.name AS canvas_type_name,
+  business_ideas.original_idea,
+  business_ideas.ai_enhanced_idea,
+  business_ideas.generation_status,
+  business_ideas.created_at,
+  business_ideas.updated_at
+`;
+
+const findBusinessIdeasByAttribute = ({ attribute, paginated = false }) => {
+  const column = BUSINESS_IDEA_LOOKUP_COLUMNS[attribute];
+
+  if (!column) {
+    throw new Error("Invalid business-idea lookup attribute");
+  }
+
+  const paginationClause = paginated ? "LIMIT ? OFFSET ?" : "";
+
+  return `
+    SELECT ${BUSINESS_IDEA_SELECT_FIELDS}
+    FROM business_ideas
+    INNER JOIN canvas ON canvas.id = business_ideas.canvas_id
+    WHERE ${column} = ? AND business_ideas.deleted = FALSE
+    ORDER BY business_ideas.created_at DESC
+    ${paginationClause}
+  `;
+};
+
+const countBusinessIdeasByAttribute = (attribute) => {
+  const column = BUSINESS_IDEA_LOOKUP_COLUMNS[attribute];
+
+  if (!column) {
+    throw new Error("Invalid business-idea lookup attribute");
+  }
+
+  return `
+    SELECT COUNT(*) AS total
+    FROM business_ideas
+    WHERE ${column} = ? AND business_ideas.deleted = FALSE
+  `;
+};
+
+export const BUSINESS_IDEA_QUERY = Object.freeze({
+  create: `
+    INSERT INTO business_ideas (
+      id,
+      user_id,
+      canvas_id,
+      original_idea,
+      created_by,
+      updated_by
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `,
+  findByAttribute: findBusinessIdeasByAttribute,
+  countByAttribute: countBusinessIdeasByAttribute,
+});

@@ -1,7 +1,14 @@
 import { mysqlExecutor } from "../../db/mysql/mysql.executor.js";
+import { HEALTH_QUERY } from "./queries/health.query.js";
 
-const HEALTH_CHECK_QUERY = "SELECT 1 AS connected";
+export class HealthDbService {
+  constructor() {
+    this.mysqlExecutor = mysqlExecutor;
+  }
 
-export const checkDatabaseConnection = async () => {
-  await mysqlExecutor.execute({ query: HEALTH_CHECK_QUERY });
-};
+  checkDatabaseConnection = async () => {
+    await this.mysqlExecutor.execute({
+      query: HEALTH_QUERY.checkDatabaseConnection,
+    });
+  };
+}

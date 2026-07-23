@@ -1,4 +1,4 @@
-import { email, requiredString } from "./auth-validation.util.js";
+import { email, requiredString } from "../utils/auth-validation.util.js";
 
 export const loginValidationMiddleware = (request, response, next) => {
   try {

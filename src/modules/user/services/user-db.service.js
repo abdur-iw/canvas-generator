@@ -1,14 +1,14 @@
 import { mysqlExecutor } from "../../../db/mysql/mysql.executor.js";
-import { CREATE_USER, FIND_USER_BY_ATTRIBUTE } from "../queries/user.query.js";
+import { USER_QUERY } from "../queries/user.query.js";
 
 export class UserDbService {
-  constructor(executor = mysqlExecutor) {
-    this.executor = executor;
+  constructor() {
+    this.mysqlExecutor = mysqlExecutor;
   }
 
   findUserBy = async ({ attribute, value, connection = null }) => {
-    const [rows] = await this.executor.execute({
-      query: FIND_USER_BY_ATTRIBUTE(attribute),
+    const [rows] = await this.mysqlExecutor.execute({
+      query: USER_QUERY.findByAttribute(attribute),
       parameters: [value],
       connection,
     });
@@ -17,8 +17,8 @@ export class UserDbService {
   };
 
   createUser = async ({ id, name, email, password, connection = null }) => {
-    await this.executor.execute({
-      query: CREATE_USER,
+    await this.mysqlExecutor.execute({
+      query: USER_QUERY.create,
       parameters: [id, name, email, password],
       connection,
     });

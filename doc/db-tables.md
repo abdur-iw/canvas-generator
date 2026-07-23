@@ -13,15 +13,15 @@
 
 ## Canvas Table
 
-| Column       | Type           | Rules                |
-| ------------ | -------------- | -------------------- |
-| `id`         | `CHAR(36)`     | Primary key          |
-| `name`       | `VARCHAR(100)` | Required, unique     |
-| `created_by` | `CHAR(36)`     | Optional foreign key |
-| `created_at` | `TIMESTAMP`    | Required             |
-| `updated_by` | `CHAR(36)`     | Optional foreign key |
-| `updated_at` | `TIMESTAMP`    | Required             |
-| `deleted`    | `BOOLEAN`      | Default `FALSE`      |
+| Column       | Type           | Rules                         |
+| ------------ | -------------- | ----------------------------- |
+| `id`         | `CHAR(36)`     | Primary key                   |
+| `name`       | `VARCHAR(100)` | Required, unique              |
+| `created_by` | `CHAR(36)`     | Required foreign key to users |
+| `created_at` | `TIMESTAMP`    | Required                      |
+| `updated_by` | `CHAR(36)`     | Required foreign key to users |
+| `updated_at` | `TIMESTAMP`    | Required                      |
+| `deleted`    | `BOOLEAN`      | Default `FALSE`               |
 
 ## Business Idea Table
 
@@ -35,25 +35,25 @@
 | `selected_idea`     | `TEXT`        | Nullable until selected                                   |
 | `selection_type`    | `VARCHAR(30)` | Nullable until selected; then `ORIGINAL` or `AI_ENHANCED` |
 | `generation_status` | `VARCHAR(30)` | Default `PENDING`; `PENDING`, `COMPLETED`, or `FAILED`    |
-| `created_by`        | `CHAR(36)`    | User UUID                                                 |
+| `created_by`        | `CHAR(36)`    | Required foreign key to users                             |
 | `created_at`        | `TIMESTAMP`   | Required                                                  |
-| `updated_by`        | `CHAR(36)`    | User UUID                                                 |
+| `updated_by`        | `CHAR(36)`    | Required foreign key to users                             |
 | `updated_at`        | `TIMESTAMP`   | Required                                                  |
 | `deleted`           | `BOOLEAN`     | Default `FALSE`                                           |
 
 ## Category Table
 
-| Column       | Type           | Rules                |
-| ------------ | -------------- | -------------------- |
-| `id`         | `CHAR(36)`     | Primary key          |
-| `code`       | `VARCHAR(100)` | Required, unique     |
-| `canvas_id`  | `CHAR(36)`     | Foreign key          |
-| `name`       | `VARCHAR(100)` | Required             |
-| `created_by` | `CHAR(36)`     | Optional foreign key |
-| `created_at` | `TIMESTAMP`    | Required             |
-| `updated_by` | `CHAR(36)`     | Optional foreign key |
-| `updated_at` | `TIMESTAMP`    | Required             |
-| `deleted`    | `BOOLEAN`      | Default `FALSE`      |
+| Column       | Type           | Rules                         |
+| ------------ | -------------- | ----------------------------- |
+| `id`         | `CHAR(36)`     | Primary key                   |
+| `code`       | `VARCHAR(100)` | Required, unique              |
+| `canvas_id`  | `CHAR(36)`     | Foreign key                   |
+| `name`       | `VARCHAR(100)` | Required                      |
+| `created_by` | `CHAR(36)`     | Required foreign key to users |
+| `created_at` | `TIMESTAMP`    | Required                      |
+| `updated_by` | `CHAR(36)`     | Required foreign key to users |
+| `updated_at` | `TIMESTAMP`    | Required                      |
+| `deleted`    | `BOOLEAN`      | Default `FALSE`               |
 
 ## Entry Table
 
