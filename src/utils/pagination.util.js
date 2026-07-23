@@ -1,10 +1,7 @@
 import { ERROR_CODE } from "../constants/error.constants.js";
 import { HTTP_STATUS } from "../constants/http-status.constants.js";
+import { PAGINATION_POLICY } from "../constants/pagination.constants.js";
 import { AppError } from "./app-error.util.js";
-
-const DEFAULT_PAGE = 1;
-const DEFAULT_LIMIT = 10;
-const MAX_LIMIT = 100;
 
 const parsePositiveInteger = (value, fieldName, defaultValue) => {
   if (value === undefined) return defaultValue;
@@ -20,16 +17,21 @@ const parsePositiveInteger = (value, fieldName, defaultValue) => {
 };
 
 export const getPagination = (query) => {
-  const page = parsePositiveInteger(query.page, "page", DEFAULT_PAGE);
+  const page = parsePositiveInteger(
+    query.page,
+    "page",
+    PAGINATION_POLICY.DEFAULT_PAGE,
+  );
   const requestedLimit = parsePositiveInteger(
     query.limit,
     "limit",
-    DEFAULT_LIMIT,
+    PAGINATION_POLICY.DEFAULT_LIMIT,
   );
+  const limit = Math.min(requestedLimit, PAGINATION_POLICY.MAX_LIMIT);
 
   return {
     page,
-    limit: Math.min(requestedLimit, MAX_LIMIT),
-    offset: (page - 1) * Math.min(requestedLimit, MAX_LIMIT),
+    limit,
+    offset: (page - 1) * limit,
   };
 };

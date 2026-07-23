@@ -2,7 +2,7 @@ import { ERROR_CODE } from "../constants/error.constants.js";
 import { HTTP_STATUS } from "../constants/http-status.constants.js";
 import { AppError } from "../utils/app-error.util.js";
 
-export const errorMiddleware = (error, request, response, next) => {
+export const errorMiddleware = (error, req, res, next) => {
   const isAppError = error instanceof AppError;
   const isBadRequest = error.status === HTTP_STATUS.BAD_REQUEST;
   const statusCode = isAppError
@@ -17,15 +17,15 @@ export const errorMiddleware = (error, request, response, next) => {
       : ERROR_CODE.INTERNAL_SERVER_ERROR;
 
   console.error({
-    correlationId: request.correlationId,
-    method: request.method,
-    path: request.originalUrl,
+    correlationId: req.correlationId,
+    method: req.method,
+    path: req.originalUrl,
     statusCode,
     error: error.message,
     stack: error.stack,
   });
 
-  response.status(statusCode).json({
+  res.status(statusCode).json({
     success: false,
     message:
       statusCode === HTTP_STATUS.BAD_REQUEST && !isAppError

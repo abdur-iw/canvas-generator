@@ -159,19 +159,19 @@ The codebase must follow a modular architecture. Each domain must have its own m
 > ├── constants/  
 > │ ├── app.constants.js  
 > │ ├── error.constants.js  
-> │ └── http-status.constants.js  
+> │ ├── http-status.constants.js  
+> │ └── pagination.constants.js  
 > │  
 > ├── utils/  
 > │ ├── uuid.util.js  
-> │ ├── response.util.js  
 > │ └── pagination.util.js  
 > │  
 > ├── db/  
 > │ └── mysql/  
 > │ ├── mysql.connection.js  
 > │ ├── mysql.executor.js  
-> │ ├── mysql.transaction.js  
-> │ └── migrations/  
+> │ ├── migrations/  
+> │ └── seeds/  
 > │  
 > ├── middleware/  
 > │ ├── authentication.middleware.js  
@@ -232,6 +232,8 @@ The codebase must follow a modular architecture. Each domain must have its own m
 > │ │ └── canvas.service.js  
 > │ │  
 > │ └── portkey/  
+> │ ├── constants/  
+> │ │ └── portkey.constants.js  
 > │ ├── portkey.client.js  
 > │ ├── portkey.service.js  
 > │ └── portkey-response.mapper.js  
@@ -246,7 +248,7 @@ The codebase must follow a modular architecture. Each domain must have its own m
 <thead>
 <tr class="header">
 <th><p><strong>Database-specific structure</strong></p>
-<p>If another database engine is introduced, it must receive its own directory containing its own connection, executor, transaction handler, and migrations. For example: src/db/postgresql/postgresql.executor.js. Executors must not be shared across database engines.</p></th>
+<p>If another database engine is introduced, it must receive its own directory containing its own connection, executor, and migrations. If a workflow needs transactions, that engine must also receive its own transaction handler. For example: src/db/postgresql/postgresql.executor.js. Executors must not be shared across database engines.</p></th>
 </tr>
 </thead>
 <tbody>
@@ -493,7 +495,7 @@ Every supported database engine must have a separate executor. The executor cont
 
 - Executors must not be shared between different database engines.
 
-- Each database engine must also have its own connection and transaction implementation.
+- Each database engine must have its own connection implementation. When transactions are needed, it must also have its own transaction implementation.
 
 A database executor must:
 
@@ -718,8 +720,8 @@ Controller and middleware methods that are passed directly as callbacks should u
 **JAVASCRIPT**
 
 > export class AuthController {  
-> constructor({ authService }) {  
-> this.authService = authService;  
+> constructor() {  
+> this.authService = new AuthService();  
 > }
 >
 > login = async (req, res, next) =\> {  
@@ -1091,7 +1093,7 @@ The Portkey module should handle:
 
 - Provider errors
 
-- Retry behavior
+- Retry behavior when a feature explicitly requires it
 
 - Response validation
 
@@ -1104,9 +1106,7 @@ Prompt IDs and Portkey configuration values must come from environment variables
 **ENV**
 
 > PORTKEY_API_KEY=  
-> PORTKEY_VIRTUAL_KEY=  
-> BUSINESS_IDEA_PROMPT_ID=  
-> CANVAS_GENERATION_PROMPT_ID=
+> BUSINESS_IDEA_PROMPT_ID=
 
 Controllers must not contain Portkey request payloads.
 
@@ -1509,9 +1509,11 @@ Suggested .env.example:
 >
 > BCRYPT_SALT_ROUNDS=12
 >
+> AUTH_RATE_LIMIT_WINDOW_MS=900000  
+> AUTH_RATE_LIMIT_MAX_ATTEMPTS=5
+>
 > PORTKEY_API_KEY=  
-> BUSINESS_IDEA_PROMPT_ID=  
-> CANVAS_GENERATION_PROMPT_ID=
+> BUSINESS_IDEA_PROMPT_ID=
 
 Do not commit the actual .env file.
 
@@ -1529,7 +1531,7 @@ The project must follow these principles:
 >
 > 5\. Database services prepare database operations and delegate execution to the database-specific executor.
 >
-> 6\. Every supported database engine has its own connection, executor, transaction handler, and migrations.
+> 6\. Every supported database engine has its own connection, executor, and migrations. Workflows that need transactions use a transaction handler owned by that database engine.
 >
 > 7\. Database executors execute queries and return raw database results only.
 >

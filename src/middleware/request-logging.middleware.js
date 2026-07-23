@@ -1,17 +1,17 @@
-export const requestLoggingMiddleware = (request, response, next) => {
+export const requestLoggingMiddleware = (req, res, next) => {
   const startedAt = process.hrtime.bigint();
 
-  response.on("finish", () => {
+  res.on("finish", () => {
     const durationMilliseconds =
       Number(process.hrtime.bigint() - startedAt) / 1e6;
 
     console.info({
-      correlationId: request.correlationId,
-      method: request.method,
-      path: request.originalUrl,
-      status: response.statusCode,
+      correlationId: req.correlationId,
+      method: req.method,
+      path: req.originalUrl,
+      status: res.statusCode,
       durationMilliseconds: Number(durationMilliseconds.toFixed(2)),
-      userId: request.user?.id,
+      userId: req.user?.id,
     });
   });
 

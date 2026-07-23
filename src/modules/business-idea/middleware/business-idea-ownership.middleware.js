@@ -5,24 +5,20 @@ import { BusinessIdeaService } from "../business-idea.service.js";
 
 const businessIdeaService = new BusinessIdeaService();
 
-export const businessIdeaOwnershipMiddleware = async (
-  request,
-  response,
-  next,
-) => {
+export const businessIdeaOwnershipMiddleware = async (req, res, next) => {
   try {
     const businessIdea = await businessIdeaService.findBusinessIdeaById(
-      request.params.businessIdeaId,
+      req.params.businessIdeaId,
     );
 
-    if (!businessIdea || businessIdea.user_id !== request.user.id) {
+    if (!businessIdea || businessIdea.user_id !== req.user.id) {
       throw new AppError("Business idea was not found", {
         statusCode: HTTP_STATUS.NOT_FOUND,
         code: ERROR_CODE.BUSINESS_IDEA_NOT_FOUND,
       });
     }
 
-    request.businessIdea = businessIdea;
+    req.businessIdea = businessIdea;
     next();
   } catch (error) {
     next(error);

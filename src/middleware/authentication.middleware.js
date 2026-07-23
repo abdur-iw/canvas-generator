@@ -4,20 +4,20 @@ import { ERROR_CODE } from "../constants/error.constants.js";
 import { HTTP_STATUS } from "../constants/http-status.constants.js";
 import { AppError } from "../utils/app-error.util.js";
 
-export const authenticate = (request, response, next) => {
+export const authenticate = (req, res, next) => {
   try {
-    const match = /^Bearer ([^\s]+)$/.exec(request.get("Authorization") ?? "");
+    const match = /^Bearer ([^\s]+)$/.exec(req.get("Authorization") ?? "");
     if (!match)
       throw new AppError("A valid bearer token is required", {
         statusCode: HTTP_STATUS.UNAUTHORIZED,
-        code: request.get("Authorization")
+        code: req.get("Authorization")
           ? ERROR_CODE.INVALID_TOKEN_FORMAT
           : ERROR_CODE.MISSING_TOKEN,
       });
     const payload = jwt.verify(match[1], jwtConfig.secret);
     if (typeof payload.sub !== "string" || typeof payload.email !== "string")
       throw new Error("Invalid token payload");
-    request.user = { id: payload.sub, email: payload.email };
+    req.user = { id: payload.sub, email: payload.email };
     next();
   } catch (error) {
     next(

@@ -6,10 +6,10 @@ export class CanvasController {
     this.canvasService = new CanvasService();
   }
 
-  getCanvasTypes = async (request, response, next) => {
+  getCanvasTypes = async (req, res, next) => {
     try {
       const canvasTypes = await this.canvasService.findCanvasTypes();
-      response.status(HTTP_STATUS.OK).json({
+      res.status(HTTP_STATUS.OK).json({
         success: true,
         data: canvasTypes,
       });
@@ -18,12 +18,12 @@ export class CanvasController {
     }
   };
 
-  getCategories = async (request, response, next) => {
+  getCategories = async (req, res, next) => {
     try {
       const categories = await this.canvasService.findCategoriesByCanvasTypeId(
-        request.params.canvasTypeId,
+        req.params.canvasTypeId,
       );
-      response.status(HTTP_STATUS.OK).json({
+      res.status(HTTP_STATUS.OK).json({
         success: true,
         data: categories,
       });

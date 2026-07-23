@@ -6,13 +6,22 @@ import { normalizeEmail } from "../../user/utils/user.util.js";
 
 const attemptsByKey = new Map();
 
-export const authRateLimitMiddleware = (request, response, next) => {
+const removeExpiredAttempts = (now) => {
+  for (const [key, attempt] of attemptsByKey) {
+    if (attempt.expiresAt <= now) {
+      attemptsByKey.delete(key);
+    }
+  }
+};
+
+export const authRateLimitMiddleware = (req, res, next) => {
   try {
     const now = Date.now();
+    removeExpiredAttempts(now);
     const expiresAt = now + appConfig.authRateLimit.windowMilliseconds;
-    const email = request.body?.email;
+    const email = req.body?.email;
     const keys = [
-      `ip:${request.ip}`,
+      `ip:${req.ip}`,
       ...(typeof email === "string" && email.trim()
         ? [`email:${normalizeEmail(email)}`]
         : []),
@@ -21,7 +30,7 @@ export const authRateLimitMiddleware = (request, response, next) => {
       .map((key) => attemptsByKey.get(key))
       .find((item) => item?.expiresAt > now);
     if (attempt && attempt.count >= appConfig.authRateLimit.maxAttempts) {
-      response.setHeader(
+      res.setHeader(
         "Retry-After",
         Math.max(1, Math.ceil((attempt.expiresAt - now) / 1000)),
       );

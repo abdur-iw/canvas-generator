@@ -232,19 +232,19 @@ Estimates use Fibonacci story points. Priority uses MoSCoW (M = Must, S = Should
 
 ---
 
-### US-1.4 — Transaction handler
+### US-1.4 — Transaction handler _(deferred)_
 
 > **As a** backend engineer, **I want** a reusable transaction wrapper, **so that** multi-table workflows commit or roll back atomically.
 
 **Acceptance Criteria**
 
-- `mysql.transaction.js` exposes a helper that acquires a connection, calls `beginTransaction()`, runs the callback, then `commit()`.
+- When Release 2 begins, `mysql.transaction.js` must expose a helper that acquires a connection, calls `beginTransaction()`, runs the callback, then `commit()`.
 - **Given** the callback throws, **when** the wrapper handles it, **then** `rollback()` runs, the connection is released, and the error is rethrown unchanged.
 - The connection is released in all paths, including on rollback failure.
 - Unit test proves rollback leaves zero rows written.
 
 **Points:** 3 · **Priority:** M · **Depends on:** US-1.3
-_(Built in MVP for correctness of the foundation; first consumed by Release 2 canvas generation.)_
+_(Deferred until Release 2 canvas generation, which is the first workflow that requires multi-table atomic writes.)_
 
 ---
 

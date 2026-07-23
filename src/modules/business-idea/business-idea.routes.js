@@ -18,7 +18,7 @@ businessIdeaRouter.post(
 businessIdeaRouter.get(
   "/",
   authenticate,
-  businessIdeaController.getBusinessIdeas,
+  businessIdeaController.listBusinessIdeas,
 );
 businessIdeaRouter.post(
   "/:businessIdeaId/enhance",
@@ -32,5 +32,5 @@ businessIdeaRouter.get(
   authenticate,
   validateUuidParams("businessIdeaId"),
   businessIdeaOwnershipMiddleware,
-  businessIdeaController.getBusinessIdea,
+  businessIdeaController.getBusinessIdeaById,
 );

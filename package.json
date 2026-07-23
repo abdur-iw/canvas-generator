@@ -10,9 +10,7 @@
     "dev": "node --watch --env-file=.env src/index.js",
     "start": "node --env-file=.env src/index.js",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "migrate": "node --env-file=.env src/db/mysql/migrate.js",
-    "seed": "node --env-file=.env src/db/mysql/seed.js"
+    "format:check": "prettier --check ."
   },
   "keywords": [],
   "author": "",
@@ -22,7 +20,9 @@
     "bcrypt": "^6.0.0",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.23.1",
+    "mysql2": "^3.23.1"
+  },
+  "devDependencies": {
     "prettier": "^3.9.6"
   }
 }
