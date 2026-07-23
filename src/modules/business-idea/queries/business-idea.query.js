@@ -57,6 +57,22 @@ export const BUSINESS_IDEA_QUERY = Object.freeze({
     )
     VALUES (?, ?, ?, ?, ?, ?)
   `,
+  updateAiEnhancedIdea: `
+    UPDATE business_ideas
+    SET
+      ai_enhanced_idea = ?,
+      generation_status = ?,
+      updated_by = ?
+    WHERE id = ? AND deleted = FALSE
+  `,
+  markEnhancementFailed: `
+    UPDATE business_ideas
+    SET
+      ai_enhanced_idea = NULL,
+      generation_status = ?,
+      updated_by = ?
+    WHERE id = ? AND deleted = FALSE
+  `,
   findByAttribute: findBusinessIdeasByAttribute,
   countByAttribute: countBusinessIdeasByAttribute,
 });

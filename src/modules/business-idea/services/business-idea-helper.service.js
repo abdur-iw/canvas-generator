@@ -13,4 +13,11 @@ export class BusinessIdeaHelperService {
     canvasTypeName: businessIdea.canvas_type_name,
     updatedAt: businessIdea.updated_at,
   });
+
+  toEnhancedBusinessIdea = (businessIdea) => ({
+    id: businessIdea.id,
+    originalIdea: businessIdea.originalIdea,
+    aiEnhancedIdea: businessIdea.aiEnhancedIdea,
+    generationStatus: businessIdea.generationStatus,
+  });
 }

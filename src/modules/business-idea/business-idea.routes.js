@@ -20,6 +20,13 @@ businessIdeaRouter.get(
   authenticate,
   businessIdeaController.getBusinessIdeas,
 );
+businessIdeaRouter.post(
+  "/:businessIdeaId/enhance",
+  authenticate,
+  validateUuidParams("businessIdeaId"),
+  businessIdeaOwnershipMiddleware,
+  businessIdeaController.enhanceBusinessIdea,
+);
 businessIdeaRouter.get(
   "/:businessIdeaId",
   authenticate,
