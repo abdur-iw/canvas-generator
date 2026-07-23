@@ -137,8 +137,8 @@ Everything past that arrow — selection, canvas generation, entries — is Rele
 | Table                | Purpose in MVP             | Notes                                                                                                                                |
 | -------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `users`              | Identity                   | No `created_by`/`updated_by` (no admin-created users in MVP).                                                                        |
-| `canvas`             | Canvas type reference data | Seeded: Lean Canvas, Business Model Canvas, OSEC Canvas.                                                                             |
-| `categories`         | Canvas → category mapping  | Seeded per canvas type; read-only in MVP.                                                                                            |
+| `canvas`             | Canvas type reference data | Seeded: Lean Canvas, Business Model Canvas, OSEC Canvas; seed rows retain their creator/updater UUIDs.                               |
+| `categories`         | Canvas → category mapping  | Seeded per canvas type; read-only in MVP; seed rows retain their creator/updater UUIDs.                                              |
 | `business_ideas`     | Core MVP entity            | `original_idea` (required), `ai_enhanced_idea` (nullable), `selected_idea` (nullable, unused in MVP), `selection_type`, `canvas_id`. |
 | `canvas_generations` | —                          | **Not created in MVP.** Deferred to Release 2 (see Open Question OQ-1).                                                              |
 | `entries`            | —                          | **Not created in MVP.** Deferred to Release 2.                                                                                       |
@@ -254,12 +254,11 @@ _(Built in MVP for correctness of the foundation; first consumed by Release 2 ca
 
 **Acceptance Criteria**
 
-- Migrations under `src/db/mysql/migrations/` create `users`, `canvas`, and `business_ideas` with the exact column names, types, and defaults from §11. The `categories` table is deferred until Epic 3.
+- Migrations under `src/db/mysql/migrations/` create `users` and `canvas` with the exact column names, types, and defaults from §11. The `categories` and `business_ideas` tables are deferred until Epics 3 and 4 respectively.
 - All domain tables (not `users`) carry `created_by`, `created_at`, `updated_by`, `updated_at`, `deleted`.
 - Seeds insert the three canvas types: Lean Canvas, Business Model Canvas, and OSEC Canvas. Category seeds are deferred with the `categories` table.
 - Migrations are idempotent and re-runnable; running twice produces no duplicates and no errors.
-- Foreign keys exist: `business_ideas.user_id → users.id`, `business_ideas.canvas_id → canvas.id`. The category foreign key is deferred with the `categories` table.
-- Indexes exist on `users.email` (unique) and `business_ideas.user_id`. The category index is deferred with the `categories` table.
+- The `users.email` unique index exists. Category and business-idea foreign keys and indexes are deferred with their respective Epic 3 and Epic 4 tables.
 
 **Points:** 5 · **Priority:** M · **Depends on:** US-1.3
 

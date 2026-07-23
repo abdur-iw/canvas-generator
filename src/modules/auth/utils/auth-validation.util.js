@@ -4,31 +4,42 @@ import { HTTP_STATUS } from "../../../constants/http-status.constants.js";
 import { AppError } from "../../../utils/app-error.util.js";
 import { isValidEmail, normalizeEmail } from "../../user/utils/user.util.js";
 
-const fail = (message) => {
+export const throwValidationError = (message) => {
   throw new AppError(message, {
     statusCode: HTTP_STATUS.BAD_REQUEST,
     code: ERROR_CODE.VALIDATION_ERROR,
   });
 };
+
 export const requiredString = (value, name) => {
-  if (typeof value !== "string") fail(`${name} is required`);
+  if (typeof value !== "string") throwValidationError(`${name} is required`);
   return value;
 };
+
 export const email = (value) => {
   const normalized = normalizeEmail(requiredString(value, "Email"));
-  if (normalized.length > 255 || !isValidEmail(normalized))
-    fail("Email must be a valid email address");
+
+  if (normalized.length > 255 || !isValidEmail(normalized)) {
+    throwValidationError("Email must be a valid email address");
+  }
+
   return normalized;
 };
+
 export const password = (value) => {
   const result = requiredString(value, "Password");
+
   if (
     result.length < PASSWORD_POLICY.MIN_LENGTH ||
     result.length > PASSWORD_POLICY.MAX_LENGTH ||
     !/[a-z]/.test(result) ||
     !/[A-Z]/.test(result) ||
     !/\d/.test(result)
-  )
-    fail("Password must contain uppercase, lowercase, and numeric characters");
+  ) {
+    throwValidationError(
+      "Password must contain uppercase, lowercase, and numeric characters",
+    );
+  }
+
   return result;
 };

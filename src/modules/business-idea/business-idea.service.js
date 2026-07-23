@@ -1,0 +1,79 @@
+import { ERROR_CODE } from "../../constants/error.constants.js";
+import { HTTP_STATUS } from "../../constants/http-status.constants.js";
+import { AppError } from "../../utils/app-error.util.js";
+import { getPagination } from "../../utils/pagination.util.js";
+import { generate } from "../../utils/uuid.util.js";
+import { CanvasService } from "../canvas/canvas.service.js";
+import {
+  BUSINESS_IDEA_GENERATION_STATUS,
+  BUSINESS_IDEA_LOOKUP_ATTRIBUTES,
+} from "./constants/business-idea.constants.js";
+import { BusinessIdeaDbService } from "./services/business-idea-db.service.js";
+import { BusinessIdeaHelperService } from "./services/business-idea-helper.service.js";
+
+export class BusinessIdeaService {
+  constructor() {
+    this.businessIdeaDbService = new BusinessIdeaDbService();
+    this.businessIdeaHelperService = new BusinessIdeaHelperService();
+    this.canvasService = new CanvasService();
+  }
+
+  createBusinessIdea = async ({ userId, canvasTypeId, originalIdea }) => {
+    const canvasType =
+      await this.canvasService.findCanvasTypeById(canvasTypeId);
+
+    if (!canvasType) {
+      throw new AppError("Canvas type was not found", {
+        statusCode: HTTP_STATUS.BAD_REQUEST,
+        code: ERROR_CODE.CANVAS_TYPE_NOT_FOUND,
+      });
+    }
+
+    const id = generate();
+    await this.businessIdeaDbService.createBusinessIdea({
+      id,
+      userId,
+      canvasTypeId,
+      originalIdea,
+    });
+
+    return {
+      id,
+      canvasTypeId,
+      originalIdea,
+      aiEnhancedIdea: null,
+      generationStatus: BUSINESS_IDEA_GENERATION_STATUS.PENDING,
+      createdAt: new Date(),
+    };
+  };
+
+  findBusinessIdeasByUserId = async ({ userId, query }) => {
+    const pagination = getPagination(query);
+    const [businessIdeas, total] = await Promise.all([
+      this.businessIdeaDbService.findBusinessIdeasByAttribute({
+        attribute: BUSINESS_IDEA_LOOKUP_ATTRIBUTES.USER_ID,
+        value: userId,
+        pagination,
+      }),
+      this.businessIdeaDbService.countBusinessIdeasByAttribute({
+        attribute: BUSINESS_IDEA_LOOKUP_ATTRIBUTES.USER_ID,
+        value: userId,
+      }),
+    ]);
+
+    return {
+      items: businessIdeas.map(
+        this.businessIdeaHelperService.toBusinessIdeaSummary,
+      ),
+      page: pagination.page,
+      limit: pagination.limit,
+      total,
+    };
+  };
+
+  findBusinessIdeaById = async (businessIdeaId) =>
+    this.businessIdeaDbService.findBusinessIdeaById(businessIdeaId);
+
+  getBusinessIdeaDetail = (businessIdea) =>
+    this.businessIdeaHelperService.toBusinessIdeaDetail(businessIdea);
+}
