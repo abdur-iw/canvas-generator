@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { databasePool } from "./mysql.connection.js";
-import { execute } from "./mysql.executor.js";
+import { mysqlExecutor } from "./mysql.executor.js";
 
 const CURRENT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,7 +28,7 @@ export const runSqlDirectory = async (directoryName) => {
     const sql = await readFile(filePath, "utf8");
 
     for (const query of getStatements(sql)) {
-      await execute({ query });
+      await mysqlExecutor.execute({ query });
     }
 
     console.info(`Applied ${directoryName}/${fileName}`);

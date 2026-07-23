@@ -207,7 +207,7 @@ Estimates use Fibonacci story points. Priority uses MoSCoW (M = Must, S = Should
 
 **Acceptance Criteria**
 
-- `.env.example` contains every variable from §18: `PORT`, `DB_*`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `PORTKEY_API_KEY`, `BUSINESS_IDEA_PROMPT_ID`, `CANVAS_GENERATION_PROMPT_ID`.
+- `.env.example` contains every variable from §18: `PORT`, `DB_*`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `AUTH_RATE_LIMIT_*`, `PORTKEY_API_KEY`, `BUSINESS_IDEA_PROMPT_ID`, `CANVAS_GENERATION_PROMPT_ID`.
 - **Given** a required variable is missing or empty, **when** the app boots, **then** it exits with a non-zero code and a message naming the missing variable — and **never** prints its value.
 - Config is exposed through `config/*.config.js` modules; no `process.env` access outside `config/`.
 - `.env` is git-ignored; `.env.example` is committed.
@@ -396,17 +396,16 @@ _(Built in MVP for correctness of the foundation; first consumed by Release 2 ca
 
 ---
 
-### US-2.5 — User lookup query layer conforming to multi-record rules
+### US-2.5 — Allowlisted single-user lookup
 
-> **As a** backend engineer, **I want** the user query layer to follow the multi-record contract, **so that** generic searches never silently discard rows.
+> **As a** backend engineer, **I want** one user lookup method for unique identifiers, **so that** login and profile retrieval share a safe, consistent query contract.
 
 **Acceptance Criteria**
 
-- `FIND_USERS_BY_ATTRIBUTE(attribute)` resolves the column from a frozen allowlist, throws on an unknown attribute, and contains **no** `LIMIT 1`.
-- `FIND_USER_BY_EMAIL` is a separate single-record query and may use `LIMIT 1`.
-- `findUsersByAttribute()` returns an array (possibly empty); `findUserByEmail()` returns one object or `null`.
+- `findUserBy({ attribute, value })` accepts only `id` or `email`; it resolves the column from a frozen allowlist and throws on an unknown attribute.
+- The method may use `LIMIT 1` because both supported attributes are unique; it returns one object or `null`.
 - All queries filter `deleted = FALSE`.
-- Test: two users sharing a searchable non-unique attribute → both rows returned.
+- Tests cover lookup by ID and normalized email, plus rejection of an unsupported attribute.
 - SQL constants use `UPPER_SNAKE_CASE`.
 
 **Points:** 3 · **Priority:** M · **Depends on:** US-1.3

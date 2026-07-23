@@ -1,15 +1,15 @@
 import mysql from "mysql2/promise";
 
-import { environmentConfig } from "../../config/environment.config.js";
+import { databaseConfig } from "../../config/database.config.js";
 
 export const databasePool = mysql.createPool({
-  host: environmentConfig.database.host,
-  port: environmentConfig.database.port,
-  database: environmentConfig.database.name,
-  user: environmentConfig.database.user,
-  password: environmentConfig.database.password,
+  host: databaseConfig.host,
+  port: databaseConfig.port,
+  database: databaseConfig.name,
+  user: databaseConfig.user,
+  password: databaseConfig.password,
 
   waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+  connectionLimit: databaseConfig.connectionLimit,
+  queueLimit: databaseConfig.queueLimit,
 });
