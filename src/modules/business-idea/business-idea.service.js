@@ -10,11 +10,15 @@ import {
 } from "./constants/business-idea.constants.js";
 import { BusinessIdeaDbService } from "./services/business-idea-db.service.js";
 import { BusinessIdeaHelperService } from "./services/business-idea-helper.service.js";
+import { BusinessIdeaAiService } from "./services/business-idea-ai.service.js";
+
+const inFlightEnhancements = new Set();
 
 export class BusinessIdeaService {
   constructor() {
     this.businessIdeaDbService = new BusinessIdeaDbService();
     this.businessIdeaHelperService = new BusinessIdeaHelperService();
+    this.businessIdeaAiService = new BusinessIdeaAiService();
     this.canvasService = new CanvasService();
   }
 
@@ -76,4 +80,57 @@ export class BusinessIdeaService {
 
   getBusinessIdeaDetail = (businessIdea) =>
     this.businessIdeaHelperService.toBusinessIdeaDetail(businessIdea);
+
+  enhanceBusinessIdea = async ({ businessIdea, userId, correlationId }) => {
+    if (inFlightEnhancements.has(businessIdea.id)) {
+      throw new AppError("An enhancement is already in progress", {
+        statusCode: HTTP_STATUS.CONFLICT,
+        code: ERROR_CODE.ENHANCEMENT_IN_PROGRESS,
+      });
+    }
+
+    inFlightEnhancements.add(businessIdea.id);
+
+    try {
+      const aiEnhancedIdea = await this.businessIdeaAiService.enhanceIdea({
+        originalIdea: businessIdea.original_idea,
+        userId,
+        businessIdeaId: businessIdea.id,
+        correlationId,
+      });
+      await this.businessIdeaDbService.updateAiEnhancedIdea({
+        businessIdeaId: businessIdea.id,
+        aiEnhancedIdea,
+        generationStatus: BUSINESS_IDEA_GENERATION_STATUS.COMPLETED,
+        updatedBy: userId,
+      });
+
+      return this.businessIdeaHelperService.toEnhancedBusinessIdea({
+        id: businessIdea.id,
+        originalIdea: businessIdea.original_idea,
+        aiEnhancedIdea,
+        generationStatus: BUSINESS_IDEA_GENERATION_STATUS.COMPLETED,
+      });
+    } catch (error) {
+      try {
+        await this.businessIdeaDbService.markEnhancementFailed({
+          businessIdeaId: businessIdea.id,
+          generationStatus: BUSINESS_IDEA_GENERATION_STATUS.FAILED,
+          updatedBy: userId,
+        });
+      } catch (statusError) {
+        console.error({
+          correlationId,
+          userId,
+          businessIdeaId: businessIdea.id,
+          event: "business_idea_enhancement_failure_status_update_failed",
+          error: statusError.message,
+        });
+      }
+
+      throw error;
+    } finally {
+      inFlightEnhancements.delete(businessIdea.id);
+    }
+  };
 }

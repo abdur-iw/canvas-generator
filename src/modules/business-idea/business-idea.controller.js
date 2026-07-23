@@ -50,4 +50,20 @@ export class BusinessIdeaController {
       next(error);
     }
   };
+
+  enhanceBusinessIdea = async (request, response, next) => {
+    try {
+      const businessIdea = await this.businessIdeaService.enhanceBusinessIdea({
+        businessIdea: request.businessIdea,
+        userId: request.user.id,
+        correlationId: request.correlationId,
+      });
+      response.status(HTTP_STATUS.OK).json({
+        success: true,
+        data: businessIdea,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

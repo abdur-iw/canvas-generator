@@ -116,7 +116,7 @@ Each saved Portkey prompt owns its model and generation settings. Its model may 
 
 | Workflow                      | Environment prompt ID         | Runtime variables                                          |
 | ----------------------------- | ----------------------------- | ---------------------------------------------------------- |
-| Business-idea enhancement     | `BUSINESS_IDEA_PROMPT_ID`     | The original business idea text                            |
+| Business-idea enhancement     | `BUSINESS_IDEA_PROMPT_ID`     | `businessIdea`: the original business idea text            |
 | Canvas generation (Release 2) | `CANVAS_GENERATION_PROMPT_ID` | Canvas type, category names, and selected idea description |
 
 ---
@@ -207,7 +207,7 @@ Estimates use Fibonacci story points. Priority uses MoSCoW (M = Must, S = Should
 
 **Acceptance Criteria**
 
-- `.env.example` contains every variable from §18: `PORT`, `DB_*`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `AUTH_RATE_LIMIT_*`, `PORTKEY_API_KEY`, `BUSINESS_IDEA_PROMPT_ID`, `CANVAS_GENERATION_PROMPT_ID`.
+- `.env.example` contains every MVP variable from §18: `PORT`, `DB_*`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `AUTH_RATE_LIMIT_*`, `PORTKEY_API_KEY`, and `BUSINESS_IDEA_PROMPT_ID`. Release 2 adds `CANVAS_GENERATION_PROMPT_ID` when canvas generation is implemented.
 - **Given** a required variable is missing or empty, **when** the app boots, **then** it exits with a non-zero code and a message naming the missing variable — and **never** prints its value.
 - Config is exposed through `config/*.config.js` modules; no `process.env` access outside `config/`.
 - `.env` is git-ignored; `.env.example` is committed.
@@ -565,11 +565,11 @@ _(Built in MVP for correctness of the foundation; first consumed by Release 2 ca
 
 **Acceptance Criteria**
 
-- `portkey.client.js` initializes the SDK from `PORTKEY_API_KEY` only. It must use Portkey Prompt Completions with `promptID` and `variables`; no virtual key, provider header, model identifier, or provider credential is configured by this application.
+- `portkey.client.js` invokes the Portkey Prompt Completions API using `PORTKEY_API_KEY` only. It sends the environment-owned prompt ID in the URL and `variables` in the body; no virtual key, provider header, model identifier, or provider credential is configured by this application.
 - `portkey.service.js` selects the environment-owned prompt ID, builds the runtime-variable payload, invokes Prompt Completions, extracts the completion, and normalizes provider errors into application errors.
 - The saved Portkey prompt is the source of truth for the selected model and generation settings. Its ID is configuration, never a request input.
 - `portkey-response.mapper.js` converts raw provider output into an internal shape.
-- Configurable timeout and bounded retry with backoff; retries apply only to transient/network/5xx errors, never to validation failures.
+- A fixed 30-second provider timeout prevents indefinitely hung requests. Retry configuration is deferred for this learning-project MVP.
 - **Given** any controller or route file, **then** it contains no Portkey payload, prompt ID, or SDK import — verified by a CI grep.
 - Usage metadata (tokens, latency, model, correlation ID) is captured and logged.
 
@@ -617,7 +617,7 @@ _(Built in MVP for correctness of the foundation; first consumed by Release 2 ca
 
 **Acceptance Criteria**
 
-- Provider timeout → 504 `AI_PROVIDER_TIMEOUT`; provider 5xx after retries → 502 `AI_PROVIDER_ERROR`; auth/config error → 500 `AI_CONFIGURATION_ERROR` (logged as critical).
+- Provider timeout → 504 `AI_PROVIDER_TIMEOUT`; provider failure → 502 `AI_PROVIDER_ERROR`; auth/config error → 500 `AI_CONFIGURATION_ERROR` (logged as critical).
 - **Given** any failure path, **then** `generation_status` = `FAILED`, `ai_enhanced_idea` remains `NULL`, and the record stays retryable.
 - Provider error text, API keys, and stack traces never appear in the client response.
 - Every failure is logged with correlation ID, user ID, business idea ID, provider, and duration.
@@ -641,7 +641,7 @@ _(Built in MVP for correctness of the foundation; first consumed by Release 2 ca
 
 ---
 
-### US-5.6 — Rate limiting and cost control on AI endpoints
+### US-5.6 — Rate limiting and cost control on AI endpoints _(deferred)_
 
 > **As a** product owner, **I want** AI generation rate-limited per user, **so that** provider spend stays bounded and abuse is contained.
 
@@ -651,6 +651,8 @@ _(Built in MVP for correctness of the foundation; first consumed by Release 2 ca
 - Exceeding a limit → 429 `RATE_LIMIT_EXCEEDED` with `Retry-After`; no provider call is made.
 - Token usage per request is recorded in logs, aggregatable per user and per day.
 - Limits are enforced before the Portkey call, not after.
+
+This story is intentionally deferred from the learning-project MVP. Enhancement usage metadata is still logged, but no AI-specific rate-limit middleware or environment variables are required.
 
 **Points:** 3 · **Priority:** M · **Depends on:** US-5.2, US-2.6
 
@@ -829,18 +831,17 @@ Assumes 2-week sprints and a team velocity of roughly 30–35 points.
 
 # 14. Open Questions
 
-| ID        | Question                                                                                                                                                                                                              | Owner                        | Needed by         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------- |
-| **OQ-1**  | The standards jump from §11.4 (Categories) to §11.7 (Entries). The `canvas_generations` table schema — and any §11.5/§11.6 tables such as a canvas-category mapping table — is undefined. What are the exact columns? | Tech Lead                    | Sprint 6 planning |
-| **OQ-3**  | Should re-enhancement overwrite `ai_enhanced_idea`, or should prior versions be retained as history? Overwrite is assumed in US-5.5.                                                                                  | Product Owner                | Sprint 4          |
-| **OQ-4**  | Can a user change their selection after a canvas has been generated — blocked, or does it create a new generation?                                                                                                    | Product Owner                | Release 2         |
-| **OQ-5**  | The API uses `/api/canvas-types` while the table is named `canvas`. Align the table name to `canvas_types`, or keep the naming split deliberately?                                                                    | Tech Lead                    | Sprint 1          |
-| **OQ-6**  | JWT expiry defaults to 1h with no refresh-token mechanism specified. Is re-login acceptable for MVP?                                                                                                                  | Product Owner                | Sprint 2          |
-| **OQ-7**  | Section 19 is absent from the standards' contents (jumps 18 → 20). Is a section missing?                                                                                                                              | Tech Lead                    | Sprint 1          |
-| **OQ-8**  | Are `state` values beyond `HYPOTHESIS` (e.g. `VALIDATED`, `INVALIDATED`) required, and what transitions are legal?                                                                                                    | Product Owner                | Release 3         |
-| **OQ-9**  | Concrete numeric limits are undefined: business idea min/max length, max entry length, rate-limit windows, password policy.                                                                                           | Product Owner                | Sprint 2          |
-| **OQ-10** | Should categories for Business Model Canvas and OSEC Canvas be seeded in MVP, or only Lean Canvas (the only set enumerated in the standards)?                                                                         | Product Owner                | Sprint 2          |
-| **OQ-11** | What are the exact runtime-variable names required by the saved Portkey prompts? The backend must use the same names when invoking Prompt Completions.                                                                | Product Owner / Prompt Owner | Sprint 3          |
+| ID        | Question                                                                                                                                                                                                              | Owner         | Needed by         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------- |
+| **OQ-1**  | The standards jump from §11.4 (Categories) to §11.7 (Entries). The `canvas_generations` table schema — and any §11.5/§11.6 tables such as a canvas-category mapping table — is undefined. What are the exact columns? | Tech Lead     | Sprint 6 planning |
+| **OQ-3**  | Should re-enhancement overwrite `ai_enhanced_idea`, or should prior versions be retained as history? Overwrite is assumed in US-5.5.                                                                                  | Product Owner | Sprint 4          |
+| **OQ-4**  | Can a user change their selection after a canvas has been generated — blocked, or does it create a new generation?                                                                                                    | Product Owner | Release 2         |
+| **OQ-5**  | The API uses `/api/canvas-types` while the table is named `canvas`. Align the table name to `canvas_types`, or keep the naming split deliberately?                                                                    | Tech Lead     | Sprint 1          |
+| **OQ-6**  | JWT expiry defaults to 1h with no refresh-token mechanism specified. Is re-login acceptable for MVP?                                                                                                                  | Product Owner | Sprint 2          |
+| **OQ-7**  | Section 19 is absent from the standards' contents (jumps 18 → 20). Is a section missing?                                                                                                                              | Tech Lead     | Sprint 1          |
+| **OQ-8**  | Are `state` values beyond `HYPOTHESIS` (e.g. `VALIDATED`, `INVALIDATED`) required, and what transitions are legal?                                                                                                    | Product Owner | Release 3         |
+| **OQ-9**  | Concrete numeric limits are undefined: business idea min/max length, max entry length, rate-limit windows, password policy.                                                                                           | Product Owner | Sprint 2          |
+| **OQ-10** | Should categories for Business Model Canvas and OSEC Canvas be seeded in MVP, or only Lean Canvas (the only set enumerated in the standards)?                                                                         | Product Owner | Sprint 2          |
 
 ---
 

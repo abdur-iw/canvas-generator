@@ -5,7 +5,4 @@ export const portkeyConfig = Object.freeze({
   businessIdeaPromptId: getRequiredEnvironmentVariable(
     "BUSINESS_IDEA_PROMPT_ID",
   ),
-  canvasGenerationPromptId: getRequiredEnvironmentVariable(
-    "CANVAS_GENERATION_PROMPT_ID",
-  ),
 });

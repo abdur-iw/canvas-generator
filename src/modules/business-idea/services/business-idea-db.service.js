@@ -14,6 +14,29 @@ export class BusinessIdeaDbService {
     });
   };
 
+  updateAiEnhancedIdea = async ({
+    businessIdeaId,
+    aiEnhancedIdea,
+    generationStatus,
+    updatedBy,
+  }) => {
+    await this.mysqlExecutor.execute({
+      query: BUSINESS_IDEA_QUERY.updateAiEnhancedIdea,
+      parameters: [aiEnhancedIdea, generationStatus, updatedBy, businessIdeaId],
+    });
+  };
+
+  markEnhancementFailed = async ({
+    businessIdeaId,
+    generationStatus,
+    updatedBy,
+  }) => {
+    await this.mysqlExecutor.execute({
+      query: BUSINESS_IDEA_QUERY.markEnhancementFailed,
+      parameters: [generationStatus, updatedBy, businessIdeaId],
+    });
+  };
+
   findBusinessIdeasByAttribute = async ({
     attribute,
     value,
