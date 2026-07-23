@@ -1,6 +1,6 @@
-import { environmentConfig } from "./config/environment.config.js";
+import { appConfig } from "./config/app.config.js";
 import { app } from "./app.js";
 
-app.listen(environmentConfig.port, () => {
-  console.info(`BMC API listening on port ${environmentConfig.port}`);
+app.listen(appConfig.port, () => {
+  console.info(`BMC API listening on port ${appConfig.port}`);
 });
