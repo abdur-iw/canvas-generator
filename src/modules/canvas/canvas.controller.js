@@ -18,14 +18,60 @@ export class CanvasController {
     }
   };
 
-  getCategories = async (req, res, next) => {
+  getCanvasTypeById = async (req, res, next) => {
     try {
-      const categories = await this.canvasService.findCategoriesByCanvasTypeId(
+      const canvasType = await this.canvasService.getCanvasType(
         req.params.canvasTypeId,
       );
       res.status(HTTP_STATUS.OK).json({
         success: true,
-        data: categories,
+        data: canvasType,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  createCanvasType = async (req, res, next) => {
+    try {
+      const canvasType = await this.canvasService.createCanvasType({
+        name: req.validatedBody.name,
+        userId: req.user.id,
+      });
+      res.status(HTTP_STATUS.CREATED).json({
+        success: true,
+        data: canvasType,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updateCanvasType = async (req, res, next) => {
+    try {
+      const canvasType = await this.canvasService.updateCanvasType({
+        canvasTypeId: req.params.canvasTypeId,
+        name: req.validatedBody.name,
+        userId: req.user.id,
+      });
+      res.status(HTTP_STATUS.OK).json({
+        success: true,
+        data: canvasType,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteCanvasType = async (req, res, next) => {
+    try {
+      const canvasType = await this.canvasService.deleteCanvasType({
+        canvasTypeId: req.params.canvasTypeId,
+        userId: req.user.id,
+      });
+      res.status(HTTP_STATUS.OK).json({
+        success: true,
+        data: canvasType,
       });
     } catch (error) {
       next(error);

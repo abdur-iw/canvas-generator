@@ -14,4 +14,37 @@ export class CategoryDbService {
 
     return rows;
   };
+
+  findCategoryByCanvasAndCodeIncludingDeleted = async ({
+    canvasTypeId,
+    code,
+  }) => {
+    const [rows] = await this.mysqlExecutor.execute({
+      query: CATEGORY_QUERY.findByCanvasAndCodeIncludingDeleted,
+      parameters: [canvasTypeId, code],
+    });
+
+    return rows[0] ?? null;
+  };
+
+  createCategory = async ({ id, canvasTypeId, code, name, userId }) => {
+    await this.mysqlExecutor.execute({
+      query: CATEGORY_QUERY.create,
+      parameters: [id, code, canvasTypeId, name, userId, userId],
+    });
+  };
+
+  updateCategoryName = async ({ categoryId, name, userId }) => {
+    await this.mysqlExecutor.execute({
+      query: CATEGORY_QUERY.updateName,
+      parameters: [name, userId, categoryId],
+    });
+  };
+
+  softDeleteCategory = async ({ categoryId, userId }) => {
+    await this.mysqlExecutor.execute({
+      query: CATEGORY_QUERY.softDelete,
+      parameters: [userId, categoryId],
+    });
+  };
 }
