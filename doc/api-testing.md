@@ -29,6 +29,7 @@ Suggested variables:
 {{temporaryCanvasTypeId}}
 {{categoryId}}
 {{businessIdeaId}}
+{{canvasGenerationId}}
 ```
 
 The seeded Lean Canvas ID is:
@@ -309,6 +310,39 @@ Trying to select `AI_ENHANCED` before a successful enhancement returns:
 400 AI_ENHANCED_IDEA_NOT_AVAILABLE
 ```
 
+## Canvas Generations
+
+Before testing, run the two Epic 9 SQL migration files in order: `005_add_category_name_constraint.sql`, then `006_create_canvas_generation_tables.sql`. Add your published Portkey canvas-generation prompt ID to `.env` as `CANVAS_GENERATION_PROMPT_ID`, then restart the server.
+
+### Generate a Canvas
+
+The business idea must first have a selected version.
+
+```http
+POST /api/business-ideas/{{businessIdeaId}}/canvas-generations
+Authorization: Bearer {{token}}
+```
+
+Expected: `201 Created`. Save `data.id` as `{{canvasGenerationId}}`.
+
+### Get a Canvas Generation
+
+```http
+GET /api/canvas-generations/{{canvasGenerationId}}
+Authorization: Bearer {{token}}
+```
+
+Expected: `200 OK` with its selected-idea snapshot and canvas type.
+
+### Get Generated Entries
+
+```http
+GET /api/canvas-generations/{{canvasGenerationId}}/entries
+Authorization: Bearer {{token}}
+```
+
+Expected: `200 OK` with entries grouped by category and ordered by `sortOrder`.
+
 ## Common Error Checks
 
 | Test                                                    | Expected result                                 |
@@ -319,5 +353,6 @@ Trying to select `AI_ENHANCED` before a successful enhancement returns:
 | Unknown category                                        | `404` with `CATEGORY_NOT_FOUND`                 |
 | Duplicate canvas type name                              | `409` with `CANVAS_TYPE_ALREADY_EXISTS`         |
 | Duplicate category code within one canvas type          | `409` with `CATEGORY_CODE_ALREADY_EXISTS`       |
+| Duplicate category name within one canvas type          | `409` with `CATEGORY_NAME_ALREADY_EXISTS`       |
 | Delete a canvas type that still has categories or ideas | `409` with `CANVAS_TYPE_IN_USE`                 |
 | Read another user's business idea                       | `404` with `BUSINESS_IDEA_NOT_FOUND`            |

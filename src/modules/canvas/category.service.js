@@ -36,16 +36,29 @@ export class CategoryService {
   createCategory = async ({ canvasTypeId, code, name, userId }) => {
     await this.canvasService.getCanvasType(canvasTypeId);
 
-    const existingCategory =
-      await this.categoryDbService.findCategoryByCanvasAndCodeIncludingDeleted({
-        canvasTypeId,
-        code,
-      });
+    const categoryConflicts =
+      await this.categoryDbService.findCategoryConflictsByCanvasIncludingDeleted(
+        { canvasTypeId, code, name },
+      );
+
+    const existingCategory = categoryConflicts.find(
+      (category) => category.code === code,
+    );
+    const existingCategoryName = categoryConflicts.find(
+      (category) => category.name === name,
+    );
 
     if (existingCategory) {
       throw new AppError("A category with this code already exists", {
         statusCode: HTTP_STATUS.CONFLICT,
         code: ERROR_CODE.CATEGORY_CODE_ALREADY_EXISTS,
+      });
+    }
+
+    if (existingCategoryName) {
+      throw new AppError("A category with this name already exists", {
+        statusCode: HTTP_STATUS.CONFLICT,
+        code: ERROR_CODE.CATEGORY_NAME_ALREADY_EXISTS,
       });
     }
 
@@ -66,6 +79,24 @@ export class CategoryService {
 
     if (!category) {
       throw this.createCategoryNotFoundError();
+    }
+
+    const categoryConflicts =
+      await this.categoryDbService.findCategoryConflictsByCanvasIncludingDeleted(
+        {
+          canvasTypeId: category.canvas_id,
+          name,
+        },
+      );
+    const existingCategoryName = categoryConflicts.find(
+      (existingCategory) => existingCategory.id !== categoryId,
+    );
+
+    if (existingCategoryName && existingCategoryName.id !== categoryId) {
+      throw new AppError("A category with this name already exists", {
+        statusCode: HTTP_STATUS.CONFLICT,
+        code: ERROR_CODE.CATEGORY_NAME_ALREADY_EXISTS,
+      });
     }
 
     await this.categoryDbService.updateCategoryName({
@@ -98,6 +129,7 @@ export class CategoryService {
     const categories = await this.categoryDbService.findCategoriesBy({
       attribute: CATEGORY_LOOKUP_ATTRIBUTES.ID,
       value: categoryId,
+      single: true,
     });
 
     return categories[0] ?? null;

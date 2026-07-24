@@ -14,22 +14,28 @@ const BUSINESS_IDEA_SELECT_FIELDS = `
   business_ideas.updated_at
 `;
 
-const findBusinessIdeasByAttribute = ({ attribute, paginated = false }) => {
+const findBusinessIdeasByAttribute = ({
+  attribute,
+  paginated = false,
+  single = false,
+}) => {
   const column = BUSINESS_IDEA_LOOKUP_COLUMNS[attribute];
 
   if (!column) {
     throw new Error("Invalid business-idea lookup attribute");
   }
 
-  const paginationClause = paginated ? "LIMIT ? OFFSET ?" : "";
+  const orderAndPaginationClause = single
+    ? "LIMIT 1"
+    : `ORDER BY business_ideas.created_at DESC
+    ${paginated ? "LIMIT ? OFFSET ?" : ""}`;
 
   return `
     SELECT ${BUSINESS_IDEA_SELECT_FIELDS}
     FROM business_ideas
     INNER JOIN canvas ON canvas.id = business_ideas.canvas_id
     WHERE ${column} = ? AND business_ideas.deleted = FALSE
-    ORDER BY business_ideas.created_at DESC
-    ${paginationClause}
+    ${orderAndPaginationClause}
   `;
 };
 

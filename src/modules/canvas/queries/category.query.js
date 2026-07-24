@@ -1,17 +1,19 @@
 import { CATEGORY_LOOKUP_COLUMNS } from "../constants/category.constants.js";
 
-const findCategoriesByAttribute = (attribute) => {
+const findCategoriesByAttribute = ({ attribute, single = false }) => {
   const column = CATEGORY_LOOKUP_COLUMNS[attribute];
 
   if (!column) {
     throw new Error("Invalid category lookup attribute");
   }
 
+  const orderAndLimitClause = single ? "LIMIT 1" : "ORDER BY name ASC";
+
   return `
     SELECT id, canvas_id, code, name
     FROM categories
     WHERE ${column} = ? AND deleted = FALSE
-    ORDER BY name ASC
+    ${orderAndLimitClause}
   `;
 };
 
@@ -21,11 +23,11 @@ export const CATEGORY_QUERY = Object.freeze({
     VALUES (?, ?, ?, ?, ?, ?)
   `,
   findByAttribute: findCategoriesByAttribute,
-  findByCanvasAndCodeIncludingDeleted: `
+  findConflictsByCanvasIncludingDeleted: `
     SELECT id, canvas_id, code, name
     FROM categories
-    WHERE canvas_id = ? AND code = ?
-    LIMIT 1
+    WHERE canvas_id = ?
+      AND ((? IS NOT NULL AND code = ?) OR name = ?)
   `,
   updateName: `
     UPDATE categories

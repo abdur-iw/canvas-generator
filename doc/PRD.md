@@ -117,7 +117,7 @@ Each saved Portkey prompt owns its model and generation settings. Its model may 
 | Workflow                      | Environment prompt ID         | Runtime variables                               |
 | ----------------------------- | ----------------------------- | ----------------------------------------------- |
 | Business-idea enhancement     | `BUSINESS_IDEA_PROMPT_ID`     | `businessIdea`: the original business idea text |
-| Canvas generation (Release 2) | `CANVAS_GENERATION_PROMPT_ID` | `canvasType`, `categories`, and `selectedIdea`  |
+| Canvas generation (Release 2) | `CANVAS_GENERATION_PROMPT_ID` | `description`, `canvasType`, and `categoryNamesStr` |
 
 ---
 
@@ -796,10 +796,10 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 
 ### US-9.2 — Prompt contract and validation
 
-- The Portkey prompt uses `CANVAS_GENERATION_PROMPT_ID` and receives `canvasType`, `categories`, and `selectedIdea` runtime variables.
-- The provider must return JSON in this shape: `{ "categories": { "CATEGORY_CODE": ["hypothesis"] } }`.
-- The service validates JSON, requires every active category code exactly once, rejects unknown codes and duplicate hypotheses, and requires every hypothesis to be a non-empty string within the configured entry length limit.
-- Category codes are mapped to database category IDs only after validation; the client never supplies category IDs for AI-generated entries.
+- The Portkey prompt uses `CANVAS_GENERATION_PROMPT_ID` and receives `description` (the selected idea), `canvasType`, and `categoryNamesStr` (the active category names) runtime variables.
+- The provider must return JSON in this shape: `{ "description": "short summary", "Category Name": ["hypothesis"] }`.
+- The service validates JSON, requires the `description` key and every active category name exactly once, rejects unknown category names and duplicate hypotheses, and requires every hypothesis to be a non-empty ASCII string within the configured entry length limit.
+- Category names are mapped to database category IDs only after validation; category names are unique per canvas and the client never supplies category IDs for AI-generated entries.
 
 ### US-9.3 — Transactional persistence and reads
 

@@ -53,10 +53,11 @@ export class BusinessIdeaDbService {
     attribute,
     value,
     pagination = null,
+    single = false,
   }) => {
     const parameters = [value];
 
-    if (pagination) {
+    if (pagination && !single) {
       parameters.push(String(pagination.limit), String(pagination.offset));
     }
 
@@ -64,6 +65,7 @@ export class BusinessIdeaDbService {
       query: BUSINESS_IDEA_QUERY.findByAttribute({
         attribute,
         paginated: Boolean(pagination),
+        single,
       }),
       parameters,
     });
@@ -84,6 +86,7 @@ export class BusinessIdeaDbService {
     const rows = await this.findBusinessIdeasByAttribute({
       attribute: BUSINESS_IDEA_LOOKUP_ATTRIBUTES.ID,
       value: businessIdeaId,
+      single: true,
     });
 
     return rows[0] ?? null;

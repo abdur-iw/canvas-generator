@@ -3,6 +3,7 @@ import { Router } from "express";
 import { authenticate } from "../../middleware/authentication.middleware.js";
 import { validateUuidParams } from "../../middleware/uuid-validation.middleware.js";
 import { BusinessIdeaController } from "./business-idea.controller.js";
+import { CanvasGenerationController } from "../canvas-generation/canvas-generation.controller.js";
 import { businessIdeaOwnershipMiddleware } from "./middleware/business-idea-ownership.middleware.js";
 import {
   businessIdeaSelectionValidationMiddleware,
@@ -11,6 +12,7 @@ import {
 
 export const businessIdeaRouter = Router();
 const businessIdeaController = new BusinessIdeaController();
+const canvasGenerationController = new CanvasGenerationController();
 
 businessIdeaRouter.post(
   "/",
@@ -25,6 +27,13 @@ businessIdeaRouter.patch(
   businessIdeaOwnershipMiddleware,
   businessIdeaSelectionValidationMiddleware,
   businessIdeaController.selectBusinessIdeaVersion,
+);
+businessIdeaRouter.post(
+  "/:businessIdeaId/canvas-generations",
+  authenticate,
+  validateUuidParams("businessIdeaId"),
+  businessIdeaOwnershipMiddleware,
+  canvasGenerationController.generateCanvas,
 );
 businessIdeaRouter.get(
   "/",
