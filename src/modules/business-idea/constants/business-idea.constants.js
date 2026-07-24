@@ -9,6 +9,11 @@ export const BUSINESS_IDEA_GENERATION_STATUS = Object.freeze({
   FAILED: "FAILED",
 });
 
+export const BUSINESS_IDEA_SELECTION_TYPE = Object.freeze({
+  ORIGINAL: "ORIGINAL",
+  AI_ENHANCED: "AI_ENHANCED",
+});
+
 export const BUSINESS_IDEA_LOOKUP_ATTRIBUTES = Object.freeze({
   ID: "id",
   USER_ID: "userId",

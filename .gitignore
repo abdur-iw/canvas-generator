@@ -1,3 +1,9 @@
 node_modules/
 .env
 db-local/
+doc/
+.agents/
+.codex/
+test/
+.github/
+scripts/

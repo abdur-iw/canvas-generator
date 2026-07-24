@@ -2,7 +2,10 @@ import { ERROR_CODE } from "../../../constants/error.constants.js";
 import { HTTP_STATUS } from "../../../constants/http-status.constants.js";
 import { AppError } from "../../../utils/app-error.util.js";
 import { isValid } from "../../../utils/uuid.util.js";
-import { BUSINESS_IDEA_POLICY } from "../constants/business-idea.constants.js";
+import {
+  BUSINESS_IDEA_POLICY,
+  BUSINESS_IDEA_SELECTION_TYPE,
+} from "../constants/business-idea.constants.js";
 
 const failValidation = (message) => {
   throw new AppError(message, {
@@ -31,6 +34,24 @@ export const businessIdeaValidationMiddleware = (req, res, next) => {
     }
 
     req.validatedBody = { canvasTypeId, originalIdea };
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const businessIdeaSelectionValidationMiddleware = (req, res, next) => {
+  try {
+    const { selectionType } = req.body ?? {};
+    const validSelectionTypes = Object.values(BUSINESS_IDEA_SELECTION_TYPE);
+
+    if (!validSelectionTypes.includes(selectionType)) {
+      failValidation(
+        `selectionType must be one of: ${validSelectionTypes.join(", ")}`,
+      );
+    }
+
+    req.validatedBody = { selectionType };
     next();
   } catch (error) {
     next(error);

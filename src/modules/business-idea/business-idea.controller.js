@@ -51,6 +51,23 @@ export class BusinessIdeaController {
     }
   };
 
+  selectBusinessIdeaVersion = async (req, res, next) => {
+    try {
+      const businessIdea =
+        await this.businessIdeaService.selectBusinessIdeaVersion({
+          businessIdea: req.businessIdea,
+          selectionType: req.validatedBody.selectionType,
+          userId: req.user.id,
+        });
+      res.status(HTTP_STATUS.OK).json({
+        success: true,
+        data: businessIdea,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   enhanceBusinessIdea = async (req, res, next) => {
     try {
       const businessIdea = await this.businessIdeaService.enhanceBusinessIdea({
