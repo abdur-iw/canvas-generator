@@ -4,6 +4,8 @@ export class BusinessIdeaHelperService {
     canvasTypeId: businessIdea.canvas_id,
     originalIdea: businessIdea.original_idea,
     aiEnhancedIdea: businessIdea.ai_enhanced_idea,
+    selectedIdea: businessIdea.selected_idea,
+    selectionType: businessIdea.selection_type,
     generationStatus: businessIdea.generation_status,
     createdAt: businessIdea.created_at,
   });
@@ -19,5 +21,11 @@ export class BusinessIdeaHelperService {
     originalIdea: businessIdea.originalIdea,
     aiEnhancedIdea: businessIdea.aiEnhancedIdea,
     generationStatus: businessIdea.generationStatus,
+  });
+
+  toSelectedBusinessIdea = (businessIdea) => ({
+    id: businessIdea.id,
+    selectedIdea: businessIdea.selectedIdea,
+    selectionType: businessIdea.selectionType,
   });
 }

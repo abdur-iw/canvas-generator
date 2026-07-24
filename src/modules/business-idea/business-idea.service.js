@@ -7,6 +7,7 @@ import { CanvasService } from "../canvas/canvas.service.js";
 import {
   BUSINESS_IDEA_GENERATION_STATUS,
   BUSINESS_IDEA_LOOKUP_ATTRIBUTES,
+  BUSINESS_IDEA_SELECTION_TYPE,
 } from "./constants/business-idea.constants.js";
 import { BusinessIdeaDbService } from "./services/business-idea-db.service.js";
 import { BusinessIdeaHelperService } from "./services/business-idea-helper.service.js";
@@ -80,6 +81,37 @@ export class BusinessIdeaService {
 
   getBusinessIdeaDetail = (businessIdea) =>
     this.businessIdeaHelperService.toBusinessIdeaDetail(businessIdea);
+
+  selectBusinessIdeaVersion = async ({
+    businessIdea,
+    selectionType,
+    userId,
+  }) => {
+    const selectedIdea =
+      selectionType === BUSINESS_IDEA_SELECTION_TYPE.ORIGINAL
+        ? businessIdea.original_idea
+        : businessIdea.ai_enhanced_idea;
+
+    if (!selectedIdea) {
+      throw new AppError("An AI-enhanced idea is not available for selection", {
+        statusCode: HTTP_STATUS.BAD_REQUEST,
+        code: ERROR_CODE.AI_ENHANCED_IDEA_NOT_AVAILABLE,
+      });
+    }
+
+    await this.businessIdeaDbService.updateSelection({
+      businessIdeaId: businessIdea.id,
+      selectedIdea,
+      selectionType,
+      updatedBy: userId,
+    });
+
+    return this.businessIdeaHelperService.toSelectedBusinessIdea({
+      id: businessIdea.id,
+      selectedIdea,
+      selectionType,
+    });
+  };
 
   enhanceBusinessIdea = async ({ businessIdea, userId, correlationId }) => {
     if (inFlightEnhancements.has(businessIdea.id)) {

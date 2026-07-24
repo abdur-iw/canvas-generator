@@ -160,6 +160,7 @@ Everything past that arrow — selection, canvas generation, entries — is Rele
 | 4    | GET    | `/api/business-ideas`                         | Bearer |
 | 4    | GET    | `/api/business-ideas/:businessIdeaId`         | Bearer |
 | 5    | POST   | `/api/business-ideas/:businessIdeaId/enhance` | Bearer |
+| 8    | PATCH  | `/api/business-ideas/:businessIdeaId/select`  | Bearer |
 
 **Standard response envelope**
 
@@ -663,6 +664,8 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 **Value:** Converts written conventions into build-time guarantees.
 **Total:** 21 points
 
+**Scope decision:** Automated tests, local conformance scripts, and GitHub CI are implemented now. Log redaction and Helmet are deferred until before public deployment. CORS is deferred until a browser frontend is introduced.
+
 ---
 
 ### US-6.1 — SQL injection defenses and identifier allowlisting
@@ -673,7 +676,7 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 
 - All query values use `?` placeholders; no template-literal interpolation of values anywhere in `src/`.
 - Dynamic table/column identifiers resolve exclusively from frozen allowlist objects; an unknown identifier throws before execution.
-- `buildUpdateQuery` accepts an `allowedFields` list and throws when no valid field is supplied.
+- Any dynamic update query introduced by a later feature accepts only an explicit `allowedFields` list and throws when no valid field is supplied.
 - Automated tests attempt injection payloads through every string input and confirm they are treated as literal values.
 - CI fails on a detected interpolated value inside a SQL string.
 
@@ -681,14 +684,14 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 
 ---
 
-### US-6.2 — Secrets and logging hygiene
+### US-6.2 — Secrets and logging hygiene _(deferred until public deployment)_
 
 > **As a** security engineer, **I want** guarantees that secrets never reach logs or responses, **so that** a leaked log file is not a breach.
 
 **Acceptance Criteria**
 
 - Passwords, password hashes, JWTs, `JWT_SECRET`, and Portkey keys never appear in any log line or response body.
-- A log-redaction helper masks sensitive keys by name; unit-tested against a payload containing all of them.
+- A log-redaction helper masks sensitive keys by name; unit-tested against a payload containing all of them. This is deferred until before public deployment.
 - Production responses expose no stack traces and no raw database error messages.
 - No secret is committed; `.env` is git-ignored and CI checks for accidental commits.
 
@@ -703,7 +706,8 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 **Acceptance Criteria**
 
 - JSON body size limit configured; oversized payloads → 413 `PAYLOAD_TOO_LARGE`.
-- Security headers applied (e.g. Helmet defaults); CORS restricted to configured origins.
+- Helmet security headers are deferred until before public deployment.
+- CORS is deferred until a browser frontend needs to call the API from a different origin.
 - Unknown routes return the standard 404 envelope, never an Express HTML error page.
 - Input is trimmed and normalized before validation.
 
@@ -718,7 +722,7 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 **Acceptance Criteria**
 
 - Unit tests cover services, validators, the AI response validator, and query builders — executor and Portkey client mocked.
-- Integration tests cover every MVP endpoint including auth failures, ownership failures, and validation failures.
+- Integration tests cover every current endpoint, including catalog CRUD, auth failures, ownership failures, and validation failures.
 - The full MVP journey (register → login → canvas types → submit idea → enhance → retrieve both versions) runs as one end-to-end test with Portkey stubbed.
 - Cross-user access is explicitly tested on every user-owned endpoint.
 - Tests run in CI on every pull request; a failing suite blocks merge.
@@ -727,13 +731,14 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 
 ---
 
-### US-6.5 — Architecture conformance checks in CI
+### US-6.5 — Architecture conformance checks and CI
 
 > **As a** tech lead, **I want** the standards enforced automatically, **so that** conformance does not depend on reviewer attention.
 
 **Acceptance Criteria**
 
-- CI fails if: `prettier --check` fails; a controller imports a query file, the executor, bcrypt, or Portkey; `databasePool` is imported outside `src/db/mysql/`; a `require(` appears in `src/`; a generic `FIND_*_BY_ATTRIBUTE` query contains `LIMIT 1`.
+- Local `npm` scripts fail if: `prettier --check` fails; a controller imports a query file, the executor, bcrypt, or Portkey; `databasePool` is imported outside `src/db/mysql/`; a `require(` appears in `src/`; a generic `FIND_*_BY_ATTRIBUTE` query contains `LIMIT 1`.
+- A GitHub Actions workflow runs those scripts and the test suite for every pull request.
 - A pull-request checklist mirrors the standards' Implementation Checklist.
 - Documented exceptions require an explicit inline justification comment.
 
@@ -778,6 +783,7 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 - `PATCH /api/business-ideas/:businessIdeaId/select` accepts `{ selectionType }`, where `selectionType` is `ORIGINAL` or `AI_ENHANCED`.
 - `AI_ENHANCED` is rejected when `ai_enhanced_idea` is `NULL`.
 - The selected text is copied into `selected_idea`; the selection is ownership-protected and may be changed before every new generation.
+- A successful selection returns `{ id, selectedIdea, selectionType }`; retrieving or listing an idea also exposes its current `selectedIdea` and `selectionType`.
 
 ## EPIC 9 — Canvas Generation & Hypothesis Persistence _(Release 2)_
 
@@ -857,12 +863,12 @@ Assumes 2-week sprints and a team velocity of roughly 30–35 points.
 | ID  | Risk                                                                      | Impact | Mitigation                                                                                         |
 | --- | ------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
 | R1  | LLM output quality is inconsistent, undermining the core value hypothesis | High   | Prompt versioning in Portkey; log every generation for offline scoring; ship regeneration (US-5.5) |
-| R2  | Provider latency or outage degrades UX                                    | High   | Timeouts, bounded retries, `FAILED` status with retryability, clear error codes                    |
+| R2  | Provider latency or outage degrades UX                                    | High   | Timeout, `FAILED` status with retryability, clear error codes                                       |
 | R3  | AI cost overrun                                                           | Medium | Per-user rate limits, token logging, cost dashboard from day one                                   |
 | R4  | Raw SQL without an ORM increases injection and maintenance risk           | High   | Parameterization, allowlists, CI grep checks, injection tests (US-6.1)                             |
 | R5  | Ownership check missed on a new endpoint                                  | High   | Reusable middleware, cross-user tests mandatory in DoD                                             |
 | R6  | Generated hypotheses are mapped to the wrong category                     | High   | Validate the Portkey category-code contract against the active catalog before persistence          |
-| R7  | Scope creep pulling canvas generation into MVP                            | Medium | MVP boundary fixed at US-5.6; Epics 7–9 explicitly deferred                                        |
+| R7  | Scope creep pulling canvas generation into MVP                            | Medium | MVP boundary fixed at US-5.6; Epics 7–10 explicitly deferred                                       |
 | R8  | Long-running synchronous enhancement blocks the client                    | Medium | Measure in Sprint 4; if p95 breaches NFR-2, move to async job + polling in Release 2               |
 
 ---

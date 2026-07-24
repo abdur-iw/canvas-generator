@@ -7,6 +7,8 @@ const BUSINESS_IDEA_SELECT_FIELDS = `
   canvas.name AS canvas_type_name,
   business_ideas.original_idea,
   business_ideas.ai_enhanced_idea,
+  business_ideas.selected_idea,
+  business_ideas.selection_type,
   business_ideas.generation_status,
   business_ideas.created_at,
   business_ideas.updated_at
@@ -70,6 +72,14 @@ export const BUSINESS_IDEA_QUERY = Object.freeze({
     SET
       ai_enhanced_idea = NULL,
       generation_status = ?,
+      updated_by = ?
+    WHERE id = ? AND deleted = FALSE
+  `,
+  updateSelection: `
+    UPDATE business_ideas
+    SET
+      selected_idea = ?,
+      selection_type = ?,
       updated_by = ?
     WHERE id = ? AND deleted = FALSE
   `,

@@ -37,6 +37,18 @@ export class BusinessIdeaDbService {
     });
   };
 
+  updateSelection = async ({
+    businessIdeaId,
+    selectedIdea,
+    selectionType,
+    updatedBy,
+  }) => {
+    await this.mysqlExecutor.execute({
+      query: BUSINESS_IDEA_QUERY.updateSelection,
+      parameters: [selectedIdea, selectionType, updatedBy, businessIdeaId],
+    });
+  };
+
   findBusinessIdeasByAttribute = async ({
     attribute,
     value,

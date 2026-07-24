@@ -278,6 +278,37 @@ PORTKEY_API_KEY=
 BUSINESS_IDEA_PROMPT_ID=
 ```
 
+### Select the Version for Canvas Generation
+
+Select the enhanced version after the enhancement request has completed:
+
+```http
+PATCH /api/business-ideas/{{businessIdeaId}}/select
+Authorization: Bearer {{token}}
+```
+
+```json
+{
+  "selectionType": "AI_ENHANCED"
+}
+```
+
+Expected: `200 OK` with the copied `selectedIdea` and `selectionType`.
+
+You can instead select the original text at any time:
+
+```json
+{
+  "selectionType": "ORIGINAL"
+}
+```
+
+Trying to select `AI_ENHANCED` before a successful enhancement returns:
+
+```text
+400 AI_ENHANCED_IDEA_NOT_AVAILABLE
+```
+
 ## Common Error Checks
 
 | Test                                                    | Expected result                                 |

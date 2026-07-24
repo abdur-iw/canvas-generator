@@ -4,7 +4,10 @@ import { authenticate } from "../../middleware/authentication.middleware.js";
 import { validateUuidParams } from "../../middleware/uuid-validation.middleware.js";
 import { BusinessIdeaController } from "./business-idea.controller.js";
 import { businessIdeaOwnershipMiddleware } from "./middleware/business-idea-ownership.middleware.js";
-import { businessIdeaValidationMiddleware } from "./middleware/business-idea-validation.middleware.js";
+import {
+  businessIdeaSelectionValidationMiddleware,
+  businessIdeaValidationMiddleware,
+} from "./middleware/business-idea-validation.middleware.js";
 
 export const businessIdeaRouter = Router();
 const businessIdeaController = new BusinessIdeaController();
@@ -14,6 +17,14 @@ businessIdeaRouter.post(
   authenticate,
   businessIdeaValidationMiddleware,
   businessIdeaController.createBusinessIdea,
+);
+businessIdeaRouter.patch(
+  "/:businessIdeaId/select",
+  authenticate,
+  validateUuidParams("businessIdeaId"),
+  businessIdeaOwnershipMiddleware,
+  businessIdeaSelectionValidationMiddleware,
+  businessIdeaController.selectBusinessIdeaVersion,
 );
 businessIdeaRouter.get(
   "/",
