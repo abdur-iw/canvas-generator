@@ -1354,8 +1354,16 @@ Suggested route structure:
 | Authentication    | POST       | /api/auth/register                                     |
 | Authentication    | POST       | /api/auth/login                                        |
 | Authentication    | GET        | /api/auth/me                                           |
+| Canvas Types      | POST       | /api/canvas-types                                      |
 | Canvas Types      | GET        | /api/canvas-types                                      |
-| Canvas Types      | GET        | /api/canvas-types/:canvasTypeId/categories             |
+| Canvas Types      | GET        | /api/canvas-types/:canvasTypeId                        |
+| Canvas Types      | PATCH      | /api/canvas-types/:canvasTypeId                        |
+| Canvas Types      | DELETE     | /api/canvas-types/:canvasTypeId                        |
+| Categories        | POST       | /api/categories                                        |
+| Categories        | GET        | /api/categories?canvasTypeId=:canvasTypeId             |
+| Categories        | GET        | /api/categories/:categoryId                            |
+| Categories        | PATCH      | /api/categories/:categoryId                            |
+| Categories        | DELETE     | /api/categories/:categoryId                            |
 | Business Ideas    | POST       | /api/business-ideas                                    |
 | Business Ideas    | GET        | /api/business-ideas                                    |
 | Business Ideas    | GET        | /api/business-ideas/:businessIdeaId                    |

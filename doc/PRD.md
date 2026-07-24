@@ -5,8 +5,8 @@
 |                       |                                                                                                                         |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | **Product**           | BMC Platform Backend (AI-assisted business idea & canvas generation)                                                    |
-| **Document version**  | 1.1                                                                                                                     |
-| **Date**              | 22 July 2026                                                                                                            |
+| **Document version**  | 1.2                                                                                                                     |
+| **Date**              | 23 July 2026                                                                                                            |
 | **Methodology**       | Agile / Scrum — Epics → User Stories → Acceptance Criteria                                                              |
 | **Source references** | _Backend Application Development Standards_ (v2.2, 22 Jul 2026); _System Prompt for BMC Generation_; Portkey Prompt API |
 | **MVP boundary**      | Ends at **generation of the AI-enhanced business idea** (and its display alongside the original)                        |
@@ -36,8 +36,8 @@ The enhancement step is the highest-risk, highest-learning slice of the product:
 | Phase               | Content   | Status here     |
 | ------------------- | --------- | --------------- |
 | **MVP (Release 1)** | Epics 1–6 | Fully specified |
-| **Release 2**       | Epics 7–8 | Outlined        |
-| **Release 3**       | Epic 9    | Outlined        |
+| **Release 2**       | Epics 7–9 | Fully specified |
+| **Release 3**       | Epic 10   | Fully specified |
 
 ---
 
@@ -114,10 +114,10 @@ The application calls Portkey's Prompt Completions API for all AI generation. It
 
 Each saved Portkey prompt owns its model and generation settings. Its model may be governed through Portkey Model Catalog, but those provider and model choices remain outside this application's environment and source code. The saved prompts must be published and available to the Portkey project before the corresponding API feature is deployed.
 
-| Workflow                      | Environment prompt ID         | Runtime variables                                          |
-| ----------------------------- | ----------------------------- | ---------------------------------------------------------- |
-| Business-idea enhancement     | `BUSINESS_IDEA_PROMPT_ID`     | `businessIdea`: the original business idea text            |
-| Canvas generation (Release 2) | `CANVAS_GENERATION_PROMPT_ID` | Canvas type, category names, and selected idea description |
+| Workflow                      | Environment prompt ID         | Runtime variables                               |
+| ----------------------------- | ----------------------------- | ----------------------------------------------- |
+| Business-idea enhancement     | `BUSINESS_IDEA_PROMPT_ID`     | `businessIdea`: the original business idea text |
+| Canvas generation (Release 2) | `CANVAS_GENERATION_PROMPT_ID` | `canvasType`, `categories`, and `selectedIdea`  |
 
 ---
 
@@ -132,16 +132,16 @@ Everything past that arrow — selection, canvas generation, entries — is Rele
 
 ---
 
-## 6. Data Model (MVP subset)
+## 6. Data Model
 
 | Table                | Purpose in MVP             | Notes                                                                                                                                |
 | -------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `users`              | Identity                   | No `created_by`/`updated_by` (no admin-created users in MVP).                                                                        |
-| `canvas`             | Canvas type reference data | Seeded: Lean Canvas, Business Model Canvas, OSEC Canvas; seed rows retain their creator/updater UUIDs.                               |
-| `categories`         | Canvas → category mapping  | Seeded per canvas type; read-only in MVP; seed rows retain their creator/updater UUIDs.                                              |
+| `canvas`             | Shared canvas-type catalog | Seeded: Lean Canvas, Business Model Canvas, OSEC Canvas; every authenticated user may manage this shared catalog in Release 2.       |
+| `categories`         | Canvas → category mapping  | Seeded per canvas type; every authenticated user may manage this shared catalog in Release 2.                                        |
 | `business_ideas`     | Core MVP entity            | `original_idea` (required), `ai_enhanced_idea` (nullable), `selected_idea` (nullable, unused in MVP), `selection_type`, `canvas_id`. |
-| `canvas_generations` | —                          | **Not created in MVP.** Deferred to Release 2 (see Open Question OQ-1).                                                              |
-| `entries`            | —                          | **Not created in MVP.** Deferred to Release 2.                                                                                       |
+| `canvas_generations` | Generated canvas snapshot  | Release 2: one successful generation per row; links the business idea and canvas type and preserves the selected-idea snapshot.      |
+| `entries`            | Individual hypotheses      | Release 2: one row per AI or human hypothesis; links a generation to its matching category.                                          |
 
 `business_ideas.generation_status` is `PENDING`, `COMPLETED`, or `FAILED`, and defaults to `PENDING`.
 
@@ -151,12 +151,11 @@ Everything past that arrow — selection, canvas generation, entries — is Rele
 
 | Epic | Method | Route                                         | Auth   |
 | ---- | ------ | --------------------------------------------- | ------ |
-| 1    | GET    | `/api/health`                                 | Public |
 | 2    | POST   | `/api/auth/register`                          | Public |
 | 2    | POST   | `/api/auth/login`                             | Public |
 | 2    | GET    | `/api/auth/me`                                | Bearer |
 | 3    | GET    | `/api/canvas-types`                           | Bearer |
-| 3    | GET    | `/api/canvas-types/:canvasTypeId/categories`  | Bearer |
+| 3    | GET    | `/api/categories?canvasTypeId=:canvasTypeId`  | Bearer |
 | 4    | POST   | `/api/business-ideas`                         | Bearer |
 | 4    | GET    | `/api/business-ideas`                         | Bearer |
 | 4    | GET    | `/api/business-ideas/:businessIdeaId`         | Bearer |
@@ -454,8 +453,8 @@ _(Deferred until Release 2 canvas generation, which is the first workflow that r
 
 **Acceptance Criteria**
 
-- `GET /api/canvas-types/:canvasTypeId/categories` returns `[{ id, code, name }]` filtered by `canvas_id` and `deleted = FALSE`.
-- `:canvasTypeId` passes UUID validation middleware; invalid → 400.
+- `GET /api/categories?canvasTypeId=:canvasTypeId` returns `[{ id, code, name }]` filtered by `canvas_id` and `deleted = FALSE`.
+- `canvasTypeId` is required and passes UUID validation middleware; invalid → 400.
 - **Given** the canvas type does not exist, **when** called, **then** 404 `CANVAS_TYPE_NOT_FOUND`.
 - Lean Canvas returns exactly the twelve seeded categories.
 - Different canvas types return different category sets — the mapping is read from `categories.canvas_id`, never hardcoded per canvas.
@@ -742,34 +741,73 @@ This story is intentionally deferred from the learning-project MVP. Enhancement 
 
 ---
 
-# 9. Release 2 & 3 — Outline
+# 9. Release 2 & 3
 
-## EPIC 7 — Idea Version Selection _(Release 2)_
+## EPIC 7 — Shared Canvas & Category Catalog CRUD _(Release 2)_
 
-Users compare and commit to one version, unlocking canvas generation.
+**Goal:** Any authenticated user can manage the shared catalog of canvas types and their categories for this learning project.
 
-- **US-7.1** — `PATCH /api/business-ideas/:id/select` with `selectionType` ∈ {`ORIGINAL`, `AI_ENHANCED`}; `AI_ENHANCED` rejected when `ai_enhanced_idea` is `NULL`; `selected_idea` stores the exact text used, preserving it against later regeneration.
-- **US-7.2** — Selection is changeable until a canvas has been generated; blocked or versioned afterwards _(see OQ-4)_.
-- **US-7.3** — Ownership enforced on selection.
+**Authorization rule:** All routes require a Bearer token. No admin role or per-record ownership rule applies; changes affect the shared catalog.
 
-## EPIC 8 — Canvas Generation _(Release 2)_
+### US-7.1 — Canvas type CRUD
 
-The `System Prompt for BMC Generation` produces hypotheses per category, stored as individual rows.
+- `POST /api/canvas-types` accepts `{ name }`, creates a UUID-backed canvas type, and records the authenticated user in `created_by` and `updated_by`.
+- `GET /api/canvas-types` returns all active canvas types.
+- `GET /api/canvas-types/:canvasTypeId` returns one active canvas type or 404 `CANVAS_TYPE_NOT_FOUND`.
+- `PATCH /api/canvas-types/:canvasTypeId` accepts `{ name }`, updates only the name and `updated_by`, and returns the updated record.
+- `DELETE /api/canvas-types/:canvasTypeId` soft-deletes the canvas type. It returns 409 `CANVAS_TYPE_IN_USE` when active categories or active business ideas reference it.
+- Names are trimmed, required, at most 100 characters, and unique. Duplicate names return 409 `CANVAS_TYPE_ALREADY_EXISTS`.
 
-- **US-8.1** — `canvas_generations` and `entries` tables and migrations _(blocked by OQ-1)_.
-- **US-8.2** — `POST /api/business-ideas/:id/canvas-generations`; blocked when `selected_idea` is `NULL`.
-- **US-8.3** — Prompt invocation with `{{canvasType}}`, `{{categoryNamesStr}}`, `{{description}}` populated from the selected idea and the canvas's category set.
-- **US-8.4** — AI output validation per §16: valid JSON; `description` key present and first; every required category present; every value an array; every entry a non-empty string within length limits; unknown categories rejected; duplicates detected.
-- **US-8.5** — Transactional persistence: generation record + all entries commit or roll back together; each hypothesis is one `entries` row with `sort_order` preserving prompt ordering (most critical first), `entry_insertion_type = AI`, `draft = TRUE`, `state = HYPOTHESIS`, `version = 0`.
-- **US-8.6** — `GET /api/canvas-generations/:id` and `GET /api/canvas-generations/:id/entries` grouped by category.
-- **US-8.7** — Partial-failure handling and regeneration semantics.
+### US-7.2 — Category CRUD
 
-## EPIC 9 — Hypothesis Entry Management _(Release 3)_
+- `POST /api/categories` accepts `{ canvasTypeId, code, name }`. The canvas type must exist and be active.
+- `GET /api/categories?canvasTypeId=:canvasTypeId` requires a canvas type UUID and returns that canvas type's active categories.
+- `GET /api/categories/:categoryId` returns one active category or 404 `CATEGORY_NOT_FOUND`.
+- `PATCH /api/categories/:categoryId` accepts `{ name }`. A category's `canvasTypeId` and `code` are immutable after creation because `code` is the stable AI-output mapping key.
+- `DELETE /api/categories/:categoryId` soft-deletes the category. Once entries exist, deletion returns 409 `CATEGORY_IN_USE` when active entries reference it.
+- Codes are trimmed, uppercase, match `^[A-Z][A-Z0-9_]{0,99}$`, and are unique within their canvas type. Names are trimmed, required, and at most 100 characters.
 
-- **US-9.1** — `POST /api/canvas-generations/:id/entries` (human-authored entries, `entry_insertion_type = HUMAN`, `draft = FALSE`).
-- **US-9.2** — `PATCH /api/entries/:entryId` (edit text, promote out of draft, change `state`, reorder) with `version` increment.
-- **US-9.3** — `DELETE /api/entries/:entryId` (soft delete).
-- **US-9.4** — Ownership enforced on every entry operation.
+### US-7.3 — Catalog integrity
+
+- The database enforces `UNIQUE (canvas_id, code)` instead of global category-code uniqueness.
+- A soft-deleted canvas type or category is excluded from normal reads and cannot be selected for a new business idea or canvas generation.
+- Existing business ideas and completed generations remain readable after a catalog item is soft-deleted.
+
+## EPIC 8 — Idea Version Selection _(Release 2)_
+
+- `PATCH /api/business-ideas/:businessIdeaId/select` accepts `{ selectionType }`, where `selectionType` is `ORIGINAL` or `AI_ENHANCED`.
+- `AI_ENHANCED` is rejected when `ai_enhanced_idea` is `NULL`.
+- The selected text is copied into `selected_idea`; the selection is ownership-protected and may be changed before every new generation.
+
+## EPIC 9 — Canvas Generation & Hypothesis Persistence _(Release 2)_
+
+### US-9.1 — Generation schema and API
+
+- `canvas_generations` stores `id`, `business_idea_id`, `canvas_id`, `source_idea`, audit columns, and `deleted`.
+- `entries` stores one hypothesis per row with `canvas_generation_id`, `category_id`, `entry`, `state`, `entry_insertion_type`, `draft`, `sort_order`, `version`, audit columns, and `deleted`.
+- `POST /api/business-ideas/:businessIdeaId/canvas-generations` requires an owned idea with `selected_idea` populated.
+- Each successful request creates a new generation record; regeneration preserves prior generations.
+
+### US-9.2 — Prompt contract and validation
+
+- The Portkey prompt uses `CANVAS_GENERATION_PROMPT_ID` and receives `canvasType`, `categories`, and `selectedIdea` runtime variables.
+- The provider must return JSON in this shape: `{ "categories": { "CATEGORY_CODE": ["hypothesis"] } }`.
+- The service validates JSON, requires every active category code exactly once, rejects unknown codes and duplicate hypotheses, and requires every hypothesis to be a non-empty string within the configured entry length limit.
+- Category codes are mapped to database category IDs only after validation; the client never supplies category IDs for AI-generated entries.
+
+### US-9.3 — Transactional persistence and reads
+
+- A MySQL transaction inserts the generation and every corresponding entry; all writes commit together or roll back together.
+- Each AI entry has `entry_insertion_type = AI`, `draft = TRUE`, `state = HYPOTHESIS`, `version = 0`, and a `sort_order` matching its position within the category output.
+- `GET /api/canvas-generations/:canvasGenerationId` returns one owned generation.
+- `GET /api/canvas-generations/:canvasGenerationId/entries` returns its active entries grouped by category and ordered by `sort_order`.
+
+## EPIC 10 — Hypothesis Entry Management _(Release 3)_
+
+- `POST /api/canvas-generations/:canvasGenerationId/entries` creates a human-authored entry with `entry_insertion_type = HUMAN` and `draft = FALSE`.
+- `PATCH /api/entries/:entryId` may edit entry text, promote an AI draft, change state, or reorder entries; each update increments `version`.
+- `DELETE /api/entries/:entryId` soft-deletes an entry.
+- Ownership is enforced on every generation and entry operation through the originating business idea.
 
 ---
 
@@ -781,7 +819,7 @@ The `System Prompt for BMC Generation` produces hypotheses per category, stored 
 | NFR-2  | Performance     | Enhancement endpoint p95 ≤ 12 s including provider time; hard timeout configurable.            |
 | NFR-3  | Reliability     | No partial writes under any failure path; multi-table workflows are transactional.             |
 | NFR-4  | Security        | All items in §17 of the standards are satisfied and test-verified.                             |
-| NFR-5  | Maintainability | Adding a canvas type requires seed data only — no code change.                                 |
+| NFR-5  | Maintainability | Adding a canvas type or category requires catalog data only — no code change.                  |
 | NFR-6  | Portability     | Adding a database engine requires a new `src/db/<engine>/` directory only; no service rewrite. |
 | NFR-7  | Observability   | Every request and every AI call is traceable by correlation ID.                                |
 | NFR-8  | Data integrity  | Soft-deleted records are excluded from all reads by default.                                   |
@@ -816,53 +854,50 @@ Assumes 2-week sprints and a team velocity of roughly 30–35 points.
 
 # 13. Risks & Mitigations
 
-| ID  | Risk                                                                      | Impact                     | Mitigation                                                                                         |
-| --- | ------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| R1  | LLM output quality is inconsistent, undermining the core value hypothesis | High                       | Prompt versioning in Portkey; log every generation for offline scoring; ship regeneration (US-5.5) |
-| R2  | Provider latency or outage degrades UX                                    | High                       | Timeouts, bounded retries, `FAILED` status with retryability, clear error codes                    |
-| R3  | AI cost overrun                                                           | Medium                     | Per-user rate limits, token logging, cost dashboard from day one                                   |
-| R4  | Raw SQL without an ORM increases injection and maintenance risk           | High                       | Parameterization, allowlists, CI grep checks, injection tests (US-6.1)                             |
-| R5  | Ownership check missed on a new endpoint                                  | High                       | Reusable middleware, cross-user tests mandatory in DoD                                             |
-| R6  | `canvas_generations` schema undefined in the standards                    | Medium (Release 2 blocker) | Resolve OQ-1 before Sprint 6 planning                                                              |
-| R7  | Scope creep pulling canvas generation into MVP                            | Medium                     | MVP boundary fixed at US-5.6; Epics 7–9 explicitly deferred                                        |
-| R8  | Long-running synchronous enhancement blocks the client                    | Medium                     | Measure in Sprint 4; if p95 breaches NFR-2, move to async job + polling in Release 2               |
+| ID  | Risk                                                                      | Impact | Mitigation                                                                                         |
+| --- | ------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| R1  | LLM output quality is inconsistent, undermining the core value hypothesis | High   | Prompt versioning in Portkey; log every generation for offline scoring; ship regeneration (US-5.5) |
+| R2  | Provider latency or outage degrades UX                                    | High   | Timeouts, bounded retries, `FAILED` status with retryability, clear error codes                    |
+| R3  | AI cost overrun                                                           | Medium | Per-user rate limits, token logging, cost dashboard from day one                                   |
+| R4  | Raw SQL without an ORM increases injection and maintenance risk           | High   | Parameterization, allowlists, CI grep checks, injection tests (US-6.1)                             |
+| R5  | Ownership check missed on a new endpoint                                  | High   | Reusable middleware, cross-user tests mandatory in DoD                                             |
+| R6  | Generated hypotheses are mapped to the wrong category                     | High   | Validate the Portkey category-code contract against the active catalog before persistence          |
+| R7  | Scope creep pulling canvas generation into MVP                            | Medium | MVP boundary fixed at US-5.6; Epics 7–9 explicitly deferred                                        |
+| R8  | Long-running synchronous enhancement blocks the client                    | Medium | Measure in Sprint 4; if p95 breaches NFR-2, move to async job + polling in Release 2               |
 
 ---
 
 # 14. Open Questions
 
-| ID        | Question                                                                                                                                                                                                              | Owner         | Needed by         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------- |
-| **OQ-1**  | The standards jump from §11.4 (Categories) to §11.7 (Entries). The `canvas_generations` table schema — and any §11.5/§11.6 tables such as a canvas-category mapping table — is undefined. What are the exact columns? | Tech Lead     | Sprint 6 planning |
-| **OQ-3**  | Should re-enhancement overwrite `ai_enhanced_idea`, or should prior versions be retained as history? Overwrite is assumed in US-5.5.                                                                                  | Product Owner | Sprint 4          |
-| **OQ-4**  | Can a user change their selection after a canvas has been generated — blocked, or does it create a new generation?                                                                                                    | Product Owner | Release 2         |
-| **OQ-5**  | The API uses `/api/canvas-types` while the table is named `canvas`. Align the table name to `canvas_types`, or keep the naming split deliberately?                                                                    | Tech Lead     | Sprint 1          |
-| **OQ-6**  | JWT expiry defaults to 1h with no refresh-token mechanism specified. Is re-login acceptable for MVP?                                                                                                                  | Product Owner | Sprint 2          |
-| **OQ-7**  | Section 19 is absent from the standards' contents (jumps 18 → 20). Is a section missing?                                                                                                                              | Tech Lead     | Sprint 1          |
-| **OQ-8**  | Are `state` values beyond `HYPOTHESIS` (e.g. `VALIDATED`, `INVALIDATED`) required, and what transitions are legal?                                                                                                    | Product Owner | Release 3         |
-| **OQ-9**  | Concrete numeric limits are undefined: business idea min/max length, max entry length, rate-limit windows, password policy.                                                                                           | Product Owner | Sprint 2          |
-| **OQ-10** | Should categories for Business Model Canvas and OSEC Canvas be seeded in MVP, or only Lean Canvas (the only set enumerated in the standards)?                                                                         | Product Owner | Sprint 2          |
+| ID       | Question                                                                                                                                           | Owner         | Needed by |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --------- |
+| **OQ-3** | Should re-enhancement overwrite `ai_enhanced_idea`, or should prior versions be retained as history? Overwrite is assumed in US-5.5.               | Product Owner | Sprint 4  |
+| **OQ-5** | The API uses `/api/canvas-types` while the table is named `canvas`. Align the table name to `canvas_types`, or keep the naming split deliberately? | Tech Lead     | Sprint 1  |
+| **OQ-6** | JWT expiry defaults to 1h with no refresh-token mechanism specified. Is re-login acceptable for MVP?                                               | Product Owner | Sprint 2  |
+| **OQ-7** | Section 19 is absent from the standards' contents (jumps 18 → 20). Is a section missing?                                                           | Tech Lead     | Sprint 1  |
+| **OQ-8** | Are `state` values beyond `HYPOTHESIS` (e.g. `VALIDATED`, `INVALIDATED`) required, and what transitions are legal?                                 | Product Owner | Release 3 |
+| **OQ-9** | Concrete numeric limits are undefined: business idea min/max length, max entry length, rate-limit windows, password policy.                        | Product Owner | Sprint 2  |
 
 ---
 
 # 15. Traceability — Standards § → Epic
 
-| Standards section                                | Covered by                     |
-| ------------------------------------------------ | ------------------------------ |
-| §1 Project Overview, §2 Workflow                 | Product scope, §5 user journey |
-| §3 Project Structure, §4 Module Responsibilities | US-1.1, US-1.3, US-1.6, US-6.5 |
-| §5 JS & Code Conventions                         | US-1.1, US-6.5                 |
-| §6 SQL & Database Rules                          | US-1.3, US-1.4, US-2.5, US-6.1 |
-| §7 Authentication Rules                          | Epic 2                         |
-| §8 Portkey Integration Rules                     | US-5.1                         |
-| §9 Business Idea Rules                           | US-4.1, US-5.2, Epic 7         |
-| §10 Canvas Rules                                 | Epic 3                         |
-| §11 Database Design                              | US-1.5 (+ OQ-1)                |
-| §12 Audit Column Standards                       | US-1.5                         |
-| §13 API Design                                   | §7 API surface, Epics 2–5      |
-| §14 Validation Rules                             | US-2.1, US-2.2, US-4.1, US-7.1 |
-| §15 Ownership and Authorization                  | US-4.4                         |
-| §16 AI Response Validation                       | US-5.3, US-8.4                 |
-| §17 Security Requirements                        | Epic 6                         |
-| §18 Environment Variables                        | US-1.2                         |
-| §20 Core Development Principles                  | Definition of Done, US-6.5     |
+| Standards section                                | Covered by                        |
+| ------------------------------------------------ | --------------------------------- |
+| §1 Project Overview, §2 Workflow                 | Product scope, §5 user journey    |
+| §3 Project Structure, §4 Module Responsibilities | US-1.1, US-1.3, US-1.6, US-6.5    |
+| §5 JS & Code Conventions                         | US-1.1, US-6.5                    |
+| §6 SQL & Database Rules                          | US-1.3, US-1.4, US-2.5, US-6.1    |
+| §7 Authentication Rules                          | Epic 2                            |
+| §8 Portkey Integration Rules                     | US-5.1                            |
+| §9 Business Idea Rules                           | US-4.1, US-5.2, Epic 8            |
+| §10 Canvas Rules                                 | Epics 3, 7, 9                     |
+| §11 Database Design                              | US-1.5, US-9.1                    |
+| §12 Audit Column Standards                       | US-1.5                            |
+| §13 API Design                                   | §7 API surface, Epics 2–10        |
+| §14 Validation Rules                             | US-2.1, US-2.2, US-4.1, Epics 7–9 |
+| §15 Ownership and Authorization                  | US-4.4                            |
+| §16 AI Response Validation                       | US-5.3, US-9.2                    |
+| §17 Security Requirements                        | Epic 6                            |
+| §18 Environment Variables                        | US-1.2                            |
+| §20 Core Development Principles                  | Definition of Done, US-6.5        |
