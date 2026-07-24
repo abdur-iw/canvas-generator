@@ -6,25 +6,26 @@ export class CategoryDbService {
     this.mysqlExecutor = mysqlExecutor;
   }
 
-  findCategoriesBy = async ({ attribute, value }) => {
+  findCategoriesBy = async ({ attribute, value, single = false }) => {
     const [rows] = await this.mysqlExecutor.execute({
-      query: CATEGORY_QUERY.findByAttribute(attribute),
+      query: CATEGORY_QUERY.findByAttribute({ attribute, single }),
       parameters: [value],
     });
 
     return rows;
   };
 
-  findCategoryByCanvasAndCodeIncludingDeleted = async ({
+  findCategoryConflictsByCanvasIncludingDeleted = async ({
     canvasTypeId,
-    code,
+    code = null,
+    name,
   }) => {
     const [rows] = await this.mysqlExecutor.execute({
-      query: CATEGORY_QUERY.findByCanvasAndCodeIncludingDeleted,
-      parameters: [canvasTypeId, code],
+      query: CATEGORY_QUERY.findConflictsByCanvasIncludingDeleted,
+      parameters: [canvasTypeId, code, code, name],
     });
 
-    return rows[0] ?? null;
+    return rows;
   };
 
   createCategory = async ({ id, canvasTypeId, code, name, userId }) => {

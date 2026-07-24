@@ -2,6 +2,7 @@ import { PASSWORD_POLICY } from "../../../constants/app.constants.js";
 import { ERROR_CODE } from "../../../constants/error.constants.js";
 import { HTTP_STATUS } from "../../../constants/http-status.constants.js";
 import { AppError } from "../../../utils/app-error.util.js";
+import { USER_POLICY } from "../../user/constants/user.constants.js";
 import { isValidEmail, normalizeEmail } from "../../user/utils/user.util.js";
 
 export const throwValidationError = (message) => {
@@ -19,7 +20,10 @@ export const requiredString = (value, name) => {
 export const email = (value) => {
   const normalized = normalizeEmail(requiredString(value, "Email"));
 
-  if (normalized.length > 255 || !isValidEmail(normalized)) {
+  if (
+    normalized.length > USER_POLICY.MAX_EMAIL_LENGTH ||
+    !isValidEmail(normalized)
+  ) {
     throwValidationError("Email must be a valid email address");
   }
 
