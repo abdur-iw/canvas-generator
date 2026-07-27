@@ -1,11 +1,8 @@
-import { portkeyConfig } from "../../config/portkey.config.js";
 import { ERROR_CODE } from "../../constants/error.constants.js";
 import { HTTP_STATUS } from "../../constants/http-status.constants.js";
 import { AppError } from "../../utils/app-error.util.js";
-import {
-  PORTKEY_API_URL,
-  PORTKEY_TIMEOUT_MILLISECONDS,
-} from "./constants/portkey.constants.js";
+import { PORTKEY_TIMEOUT_MILLISECONDS } from "./constants/portkey.constants.js";
+import { portkeySdk } from "./portkey.sdk.js";
 
 export class PortkeyClient {
   createPromptCompletion = async ({ promptId, variables }) => {
@@ -16,25 +13,14 @@ export class PortkeyClient {
     );
 
     try {
-      const response = await fetch(
-        `${PORTKEY_API_URL}/prompts/${encodeURIComponent(promptId)}/completions`,
+      return await portkeySdk.prompts.completions.create(
         {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-portkey-api-key": portkeyConfig.apiKey,
-          },
-          body: JSON.stringify({ variables }),
-          signal: abortController.signal,
+          promptID: promptId,
+          variables,
         },
+        undefined,
+        { signal: abortController.signal },
       );
-      const responsePayload = await this.parseResponse(response);
-
-      if (!response.ok) {
-        throw this.toProviderError(response.status);
-      }
-
-      return responsePayload;
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -48,6 +34,18 @@ export class PortkeyClient {
         });
       }
 
+      if (error instanceof SyntaxError) {
+        throw new AppError("The AI provider returned an invalid response", {
+          statusCode: HTTP_STATUS.BAD_GATEWAY,
+          code: ERROR_CODE.AI_RESPONSE_INVALID,
+          cause: error,
+        });
+      }
+
+      if (error?.status) {
+        throw this.toProviderError(error.status);
+      }
+
       throw new AppError("The AI provider could not be reached", {
         statusCode: HTTP_STATUS.BAD_GATEWAY,
         code: ERROR_CODE.AI_PROVIDER_ERROR,
@@ -55,18 +53,6 @@ export class PortkeyClient {
       });
     } finally {
       clearTimeout(timeout);
-    }
-  };
-
-  parseResponse = async (response) => {
-    try {
-      return await response.json();
-    } catch (error) {
-      throw new AppError("The AI provider returned an invalid response", {
-        statusCode: HTTP_STATUS.BAD_GATEWAY,
-        code: ERROR_CODE.AI_RESPONSE_INVALID,
-        cause: error,
-      });
     }
   };
 
